@@ -1,0 +1,14 @@
+{
+    "defaultSeverity": "error",
+    "extends": [
+        "tslint:recommended"
+    ],
+    "linterOptions": {
+        "project": "./tsconfig.json"
+    },
+    "jsRules": {},
+    "rules": {
+        "no-magic-numbers": true
+    },
+    "rulesDirectory": []
+}
