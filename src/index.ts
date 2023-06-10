@@ -1,4 +1,4 @@
-import Program from './Program';
+import Program from "./program";
 // initialize an instance of the application
 // assign it to window.program for debug
 (window as any).program = new Program();
