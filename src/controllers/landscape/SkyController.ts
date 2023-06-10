@@ -1,12 +1,12 @@
 import * as THREE from "three";
 
-class SkyControl {
+export default class SkyController {
   private readonly textureUrl = "assets/textures/sky-texture.jpg";
   private readonly skyGeoRadius = 500;
   private readonly skyGeoWidthSegments = 32;
   private readonly skyGeoHeightSegments = 32;
-  private readonly skyTextureWrapS = 5;
-  private readonly skyTextureWrapT = 5;
+  private readonly skyTextureWrapS = 10;
+  private readonly skyTextureWrapT = 10;
 
   private skyGeo: any;
   private skyTexture: any;
@@ -30,5 +30,3 @@ class SkyControl {
     this.scene.add(this.skyMesh);
   }
 }
-
-export default SkyControl;

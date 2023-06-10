@@ -1,16 +1,16 @@
 import * as THREE from "three";
-import SkyControl from "./SkyControl";
-import LightingControl from "../lighting/LightingControl";
+import SkyController from "./SkyController";
+import LightingController from "../lighting/LightingController";
 
-class LandscapeControl {
-  private skyControl: SkyControl;
-  private lightingControl: LightingControl;
+export default class LandscapeController {
+  private skyController: SkyController;
+  private lightingController: LightingController;
 
   public platform: any;
 
   constructor(private scene: any) {
-    this.skyControl = new SkyControl(scene);
-    this.lightingControl = new LightingControl(scene);
+    this.skyController = new SkyController(scene);
+    this.lightingController = new LightingController(scene);
     this.initialize();
   }
 
@@ -20,8 +20,8 @@ class LandscapeControl {
     );
     stoneTexture.wrapS = THREE.RepeatWrapping;
     stoneTexture.wrapT = THREE.RepeatWrapping;
-    stoneTexture.repeat.set(10, 10);
-    const platformGeo = new THREE.BoxGeometry(10, 0.5, 10);
+    stoneTexture.repeat.set(20, 10);
+    const platformGeo = new THREE.BoxGeometry(250, 10, 100);
     const platformMaterial = new THREE.MeshPhysicalMaterial({
       color: 0xeeeeee,
       map: stoneTexture,
@@ -29,7 +29,8 @@ class LandscapeControl {
     const platform = new THREE.Mesh(platformGeo, platformMaterial);
     platform.name = "Platform";
     this.scene.add(platform);
-    // this.lightingControl.lightUpCorners(platform);
+
+    // this.lightingController.lightUpCorners(platform);
 
     this.platform = platform;
   }
@@ -38,5 +39,3 @@ class LandscapeControl {
     this.addPlatform();
   }
 }
-
-export default LandscapeControl;

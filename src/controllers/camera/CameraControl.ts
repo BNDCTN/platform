@@ -5,7 +5,7 @@ class CameraControl extends SphereControl {
   private readonly fov = 60;
   private readonly aspect = innerWidth / innerHeight;
   private readonly near = 0.1;
-  private readonly far = 1000;
+  private readonly far = 2000;
 
   protected keysPressed: any = {};
   protected movementX: number = 0;
@@ -15,13 +15,14 @@ class CameraControl extends SphereControl {
 
   protected canMove: boolean = true;
 
-  public velocity: number = 0.02;
-  public altitude: number = 0.75;
-  public flyMode: boolean = false;
+  public velocity: number = 0.5;
+  public altitude: number = 5;
+  public flyMode: boolean = true;
   public camera: any;
 
-  constructor(position: any = new THREE.Vector3()) {
-    super(10, Math.PI / 2, Math.PI + Math.PI / 3.7);
+  constructor(position: THREE.Vector3 = new THREE.Vector3()) {
+    super(10, Math.PI * 0.67, Math.PI);
+    (window as any).position = position;
     this.camera = new THREE.PerspectiveCamera(
       this.fov,
       this.aspect,

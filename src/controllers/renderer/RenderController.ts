@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import SceneControl from "../scene/SceneControl";
+import SceneController from "../scene/SceneController";
 
-class RendererControl {
-  public readonly sceneControl = new SceneControl();
+export default class RenderController {
+  public readonly sceneController = new SceneController();
 
   public get domElement(): HTMLElement {
     return this.renderer.domElement;
@@ -26,20 +26,20 @@ class RendererControl {
   }
 
   public cameraVelocityUpdate(velocity: number) {
-    this.sceneControl.cameraControl.velocity = velocity * velocity * 0.02;
+    this.sceneController.cameraControl.velocity = velocity * velocity * 0.02;
   }
 
   public cameraFlyModeUpdate(enable: boolean) {
-    this.sceneControl.cameraControl.flyMode = enable;
+    this.sceneController.cameraControl.flyMode = enable;
   }
 
   public update(time: number) {
     const {
       scene,
       cameraControl: { camera },
-    } = this.sceneControl;
+    } = this.sceneController;
 
-    this.sceneControl.update(time);
+    this.sceneController.update(time);
     this.renderer.render(scene, camera);
   }
 
@@ -53,5 +53,3 @@ class RendererControl {
       "px";
   }
 }
-
-export default RendererControl;

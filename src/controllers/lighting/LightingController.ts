@@ -1,8 +1,6 @@
-import { singleton } from "../../utils/decorators";
 import * as THREE from "three";
 
-// @singleton
-class LightingControl {
+export default class LightingController {
   private readonly mainLightPosX = -45;
   private readonly mainLightPosY = 100;
   private readonly mainLightPosZ = 5;
@@ -74,5 +72,3 @@ class LightingControl {
     this.scene.add(this.mainLightMesh);
   }
 }
-
-export default LightingControl;
