@@ -2,19 +2,20 @@ import * as THREE from "three";
 import SceneController from "../scene/SceneController";
 
 export default class RenderController {
-  public readonly sceneController = new SceneController();
+  public readonly sceneController: SceneController;
 
   public get domElement(): HTMLElement {
     return this.renderer.domElement;
   }
 
-  constructor(private renderer: any) {
+  constructor(private renderer: THREE.WebGLRenderer) {
     this.renderer.setSize(
       document.body.offsetWidth,
       document.body.offsetHeight
     );
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.sceneController = new SceneController();
   }
 
   public resize() {
@@ -26,17 +27,17 @@ export default class RenderController {
   }
 
   public cameraVelocityUpdate(velocity: number) {
-    this.sceneController.cameraControl.velocity = velocity * velocity * 0.02;
+    this.sceneController.cameraController.velocity = velocity * velocity * 0.02;
   }
 
   public cameraFlyModeUpdate(enable: boolean) {
-    this.sceneController.cameraControl.flyMode = enable;
+    this.sceneController.cameraController.flyMode = enable;
   }
 
   public update(time: number) {
     const {
       scene,
-      cameraControl: { camera },
+      cameraController: { camera },
     } = this.sceneController;
 
     this.sceneController.update(time);

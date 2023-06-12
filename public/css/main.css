@@ -23,6 +23,7 @@ canvas {
     margin: -40px 0 0 -40px;
     /* opacity: 0.8; */
     border: rgba(120, 162, 0, 0.33) dashed 1px;
+    pointer-events: none;
 }
 .sight:before {
     display: block;

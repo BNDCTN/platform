@@ -53,7 +53,8 @@ export default class LightingController {
       this.mainLightGeo,
       this.mainLightMaterial
     );
-    this.mainLight = new THREE.PointLight(0xaaaaaa, 1, 200, 2);
+    this.mainLight = new THREE.PointLight(0xeeeeee, 1, 200, 2);
+    this.mainLight.castShadow = true;
 
     this.mainLightMesh.position.set(
       this.mainLightPosX,

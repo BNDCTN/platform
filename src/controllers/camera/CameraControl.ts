@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import SphereControl from "./SphereControl";
 
-class CameraControl extends SphereControl {
+export default class CameraControl extends SphereControl {
   private readonly fov = 60;
   private readonly aspect = innerWidth / innerHeight;
   private readonly near = 0.1;
@@ -74,22 +74,18 @@ class CameraControl extends SphereControl {
 
   public lookUp = (value: number = this.velocity): void => {
     this.theta -= value;
-    this.lookAtSphericalCoords();
   };
 
   public lookDown = (value: number = this.velocity): void => {
     this.theta += value;
-    this.lookAtSphericalCoords();
   };
 
   public turnLeft = (value: number = this.velocity): void => {
     this.phi -= value;
-    this.lookAtSphericalCoords();
   };
 
   public turnRight = (value: number = this.velocity): void => {
     this.phi += value;
-    this.lookAtSphericalCoords();
   };
 
   private lookAtSphericalCoords = (): void => {
@@ -110,6 +106,7 @@ class CameraControl extends SphereControl {
     this.movementX > 0 && this.turnRight(this.movementX / 200);
     this.movementY < 0 && this.lookUp(-this.movementY / 200);
     this.movementY > 0 && this.lookDown(this.movementY / 200);
+    this.lookAtSphericalCoords();
   }
 
   private onMouseMoveEventHandler = (event: MouseEvent) => {
@@ -147,5 +144,3 @@ class CameraControl extends SphereControl {
     return { valueY, valueZ };
   }
 }
-
-export default CameraControl;
