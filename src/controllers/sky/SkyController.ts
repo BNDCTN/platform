@@ -1,6 +1,8 @@
 import * as THREE from "three";
+import BaseController from "../base";
+import Program from "program";
 
-export default class SkyController {
+export default class SkyController extends BaseController {
   private readonly textureUrl = "assets/textures/sky-texture.jpg";
   private readonly skyGeoRadius = 500;
   private readonly skyGeoWidthSegments = 32;
@@ -13,7 +15,11 @@ export default class SkyController {
   private skyMaterial: any;
   public skyMesh: any;
 
-  constructor(private scene?: any) {
+  constructor(private readonly program: Program) {
+    super();
+  }
+
+  public initialize(): void {
     this.skyGeo = new THREE.SphereGeometry(
       this.skyGeoRadius,
       this.skyGeoWidthSegments,
@@ -27,6 +33,7 @@ export default class SkyController {
     this.skyTexture.repeat.set(this.skyTextureWrapS, this.skyTextureWrapT);
     this.skyMesh.material.side = THREE.BackSide;
     this.skyMesh.name = "SkyMesh";
-    this.scene.add(this.skyMesh);
+
+    this.program.controllers.sceneController.scene.add(this.skyMesh);
   }
 }

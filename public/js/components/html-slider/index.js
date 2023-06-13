@@ -1,4 +1,4 @@
-import { loadHTMLTemplate } from '../../bundle.js';
+import { loadHTMLTemplate } from "../../helpers.js";
 
 (async () => {
     const template = await loadHTMLTemplate('./js/components/html-slider/template.html');

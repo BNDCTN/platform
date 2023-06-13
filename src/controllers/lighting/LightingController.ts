@@ -1,8 +1,10 @@
 import * as THREE from "three";
+import Program from "program";
+import BaseController from "../base";
 
-export default class LightingController {
+export default class LightingController extends BaseController {
   private readonly mainLightPosX = -45;
-  private readonly mainLightPosY = 100;
+  private readonly mainLightPosY = 200;
   private readonly mainLightPosZ = 5;
 
   private mainLightGeo: any;
@@ -11,39 +13,12 @@ export default class LightingController {
 
   public mainLight: any;
 
-  constructor(private scene: any) {
-    this.setMainLight();
+  constructor(private program: Program) {
+    super();
   }
 
-  public lightUpCorners(object: {
-    uuid: string;
-    geometry: any;
-    position: any;
-  }): void {
-    if (
-      this.scene.children.find(
-        (child: { uuid: string }) => child.uuid === object.uuid
-      )
-    ) {
-      const pointLights = new Array(4)
-        .fill(null)
-        .map(() => new THREE.PointLight(0xaaaaaa, 5, 15, 2));
-
-      const { depth, width, height } = object.geometry.parameters;
-      const { x, y, z } = object.position;
-      const lightYPos = y + height + 10;
-      const depthMid = depth / 2;
-      const widthMid = width / 2;
-
-      pointLights[0].position.set(x - depthMid, lightYPos, z - widthMid);
-      pointLights[1].position.set(x - depthMid, lightYPos, z + widthMid);
-      pointLights[2].position.set(x + depthMid, lightYPos, z - widthMid);
-      pointLights[3].position.set(x + depthMid, lightYPos, z + widthMid);
-
-      pointLights.forEach((light) => {
-        this.scene.add(light);
-      });
-    }
+  public initialize() {
+    this.setMainLight();
   }
 
   private setMainLight() {
@@ -53,7 +28,7 @@ export default class LightingController {
       this.mainLightGeo,
       this.mainLightMaterial
     );
-    this.mainLight = new THREE.PointLight(0xeeeeee, 1, 200, 2);
+    this.mainLight = new THREE.PointLight(0xffffff, 1, 300);
     this.mainLight.castShadow = true;
 
     this.mainLightMesh.position.set(
@@ -69,7 +44,10 @@ export default class LightingController {
 
     this.mainLightMesh.name = "MainLightMesh";
 
-    this.scene.add(this.mainLight);
-    this.scene.add(this.mainLightMesh);
+    this.program.controllers.sceneController.scene.add(
+      new THREE.AmbientLight(0xffffff, 0.75)
+    );
+    this.program.controllers.sceneController.scene.add(this.mainLight);
+    this.program.controllers.sceneController.scene.add(this.mainLightMesh);
   }
 }

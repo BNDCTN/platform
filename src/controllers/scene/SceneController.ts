@@ -1,31 +1,17 @@
 import * as THREE from "three";
-import LightingController from "../lighting/LightingController";
-import LandscapeController from "../landscape/LandscapeController";
-import CameraController from "../camera/CameraControl";
+import Program from "program";
+import BaseController from "../base";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader";
 import { MTLLoader } from "three/examples/jsm/loaders/MTLLoader.js";
 
-export default class SceneController {
-  private lightingController: LightingController;
-  private landscapeController: LandscapeController;
-
+export default class SceneController extends BaseController {
   public readonly scene = new THREE.Scene();
-  public readonly cameraController: CameraController;
 
-  constructor() {
-    this.lightingController = new LightingController(this.scene);
-    this.landscapeController = new LandscapeController(this.scene);
-    this.cameraController = new CameraController(new THREE.Vector3(100, 50, 0));
-    this.scene.add(new THREE.AmbientLight(0xffffff));
-
-    this.renderF16();
+  constructor(private readonly program: Program) {
+    super();
   }
 
-  public update(time: number) {
-    this.cameraController.update();
-  }
-
-  private renderF16() {
+  public initialize(): void {
     const mtlLoader = new MTLLoader();
 
     mtlLoader.load("models/f16m/f-16m.mtl", (materials) => {

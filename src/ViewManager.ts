@@ -45,12 +45,15 @@ class ViewManager {
   }
 
   private async _init() {
-    // await this.includeScript('module', './js/components/html-slider/index.js');
-    // await this.includeScript('module', './js/components/dev-controls/index.js');
-    // await this.includeScript('text/javascript', '//mrdoob.github.io/stats.js/build/stats.min.js');
+    await this.includeScript("module", "./js/components/html-slider/index.js");
+    await this.includeScript("module", "./js/components/dev-controls/index.js");
+    await this.includeScript(
+      "text/javascript",
+      "//mrdoob.github.io/stats.js/build/stats.min.js"
+    );
     this.attachSight();
     this.attachDevControls();
-    // this.attachStats();
+    this.attachStats();
     if (this.body) {
       this.body.onload = this._onBodyLoad;
       this.body.onclick = this._onBodyClick;
@@ -101,15 +104,16 @@ class ViewManager {
 
   private async attachStats() {
     if (this.devControls) {
-      // this.stats = new Stats();
-      // if (this.devControls && this.devControls.shadowRoot) {
-      //     let statsPlaceHolder = this.devControls.shadowRoot.querySelector('#stats');
-      //     if (statsPlaceHolder) {
-      //         this.stats.dom.style.position = 'relative';
-      //         statsPlaceHolder.appendChild(this.stats.dom);
-      //     }
-      // }
-      // this.stats.update();
+      this.stats = new Stats();
+      if (this.devControls && this.devControls.shadowRoot) {
+        let statsPlaceHolder =
+          this.devControls.shadowRoot.querySelector("#stats");
+        if (statsPlaceHolder) {
+          this.stats.dom.style.position = "relative";
+          statsPlaceHolder.appendChild(this.stats.dom);
+        }
+      }
+      this.stats.update();
     }
   }
 

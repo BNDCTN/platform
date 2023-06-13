@@ -27,6 +27,10 @@ const config = {
     alias: {
       "react-dom": "@hot-loader/react-dom",
     },
+    fallback: {
+      fs: false,
+      path: false, // ammo.js seems to also use path
+    },
   },
   devServer: {
     contentBase: "dist",
@@ -41,7 +45,7 @@ const config = {
         {
           from: path.resolve(__dirname, "src/models"),
           to: path.resolve(__dirname, "dist/models"),
-        }
+        },
       ],
     }),
   ],
