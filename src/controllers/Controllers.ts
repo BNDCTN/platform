@@ -2,36 +2,32 @@ import Program from "program";
 import BaseController from "./base";
 import SceneController from "./scene/SceneController";
 import LightingController from "./lighting/LightingController";
-import LandscapeController from "./landscape/LandscapeController";
 import RenderController from "./renderer/RenderController";
 import CameraController from "./camera/CameraController";
-import SkyController from "./sky/SkyController";
+import PhysicsController from "./physics/PhysicsController";
 
 export default class Controllers {
+  readonly physicsController;
   readonly renderController;
   readonly sceneController;
   readonly lightingController;
-  readonly landscapeController;
   readonly cameraController;
-  readonly skyController;
 
-  readonly controllers: BaseController[];
+  private readonly controllers: BaseController[];
 
   constructor(private readonly program: Program) {
+    this.physicsController = new PhysicsController(program);
     this.renderController = new RenderController(program);
     this.sceneController = new SceneController(program);
     this.lightingController = new LightingController(program);
-    this.landscapeController = new LandscapeController(program);
     this.cameraController = new CameraController(program);
-    this.skyController = new SkyController(program);
 
     this.controllers = [
+      this.physicsController,
       this.renderController,
       this.sceneController,
       this.lightingController,
-      this.landscapeController,
       this.cameraController,
-      this.skyController,
     ];
   }
 
