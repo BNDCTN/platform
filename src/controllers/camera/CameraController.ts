@@ -8,7 +8,12 @@ export default class CameraController extends BaseController {
 
   constructor(private readonly program: Program) {
     super();
-    this.cameraControl = new CameraControl(new THREE.Vector3(200, 120, 0));
+    this.cameraControl = new CameraControl(new THREE.Vector3(99, 8.5, 168));
+  }
+
+  public initialize(): void {
+    this.cameraControl.phi = 4.276592653589788;
+    this.cameraControl.theta = 1.4598670779051608;
   }
 
   public update(time: number) {

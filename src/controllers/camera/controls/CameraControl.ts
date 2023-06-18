@@ -5,7 +5,7 @@ export default class CameraControl extends SphereControl {
   private readonly fov = 60;
   private readonly aspect = innerWidth / innerHeight;
   private readonly near = 0.1;
-  private readonly far = 2000;
+  private readonly far = 10000;
 
   protected keysPressed: any = {};
   protected movementX: number = 0;

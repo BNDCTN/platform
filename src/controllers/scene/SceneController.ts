@@ -3,11 +3,13 @@ import Program from "program";
 import BaseController from "../base";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader";
+import { Water } from "three/examples/jsm/objects/Water";
 
 export default class SceneController extends BaseController {
   public readonly scene = new THREE.Scene();
 
   private hitboxes: Array<THREE.LineSegments> = [];
+  private water?: Water;
 
   constructor(private readonly program: Program) {
     super();
@@ -15,6 +17,7 @@ export default class SceneController extends BaseController {
 
   public initialize(): void {
     this.renderSky();
+    this.renderWater();
     this.renderPlatform();
     this.renderFallingCube();
 
@@ -49,6 +52,10 @@ export default class SceneController extends BaseController {
         hitbox.userData.object.rotation.z
       );
     });
+
+    if (this.water) {
+      (this.water.material as any).uniforms["time"].value += 1.0 / 60.0;
+    }
   }
 
   private drawHitbox(object: THREE.Object3D) {
@@ -108,6 +115,28 @@ export default class SceneController extends BaseController {
 
     this.scene.add(platform);
     this.program.controllers.physicsController.createRigidBody(platform);
+  }
+
+  private renderWater() {
+    const waterGeometry = new THREE.PlaneGeometry(10000, 10000);
+    this.water = new Water(waterGeometry, {
+      textureWidth: 512,
+      textureHeight: 512,
+      waterNormals: new THREE.TextureLoader().load(
+        "assets/textures/waternormals.jpg",
+        function (texture) {
+          texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+        }
+      ),
+      sunDirection: new THREE.Vector3(),
+      sunColor: 0xffffff,
+      waterColor: 0x001e0f,
+      distortionScale: 3.7,
+      fog: this.scene.fog !== undefined,
+    });
+
+    this.water.rotation.x = -Math.PI / 2;
+    this.scene.add(this.water);
   }
 
   private renderFallingCube() {
