@@ -5,9 +5,8 @@ import Ammo from "ammo.js";
 
 export default class PhysicsController extends BaseController {
   private physicsUniverse: any;
-  private rigidBodyList: any[] = [];
-
   private tmpTransformation: any;
+  private rigidBodyList: any[] = [];
 
   constructor(private readonly program: Program) {
     super();
