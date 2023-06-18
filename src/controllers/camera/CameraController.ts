@@ -8,7 +8,7 @@ export default class CameraController extends BaseController {
 
   constructor(private readonly program: Program) {
     super();
-    this.cameraControl = new CameraControl(new THREE.Vector3(100, 50, 0));
+    this.cameraControl = new CameraControl(new THREE.Vector3(200, 120, 0));
   }
 
   public update(time: number) {
