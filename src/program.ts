@@ -12,8 +12,6 @@ class Program {
     this.viewManager.onBodyLoad = this.onViewBodyLoad;
     this.viewManager.onBodyClick = this.onViewBodyClick;
     this.viewManager.onBodyResize = this.onViewBodyResize;
-    this.viewManager.onCameraVelocityChange = this.onCameraVelocityChange;
-    this.viewManager.onCameraFlyModeChange = this.onCameraFlyModeChange;
   }
 
   public main(): void {
@@ -30,14 +28,6 @@ class Program {
 
   private onViewBodyResize = (): void => {
     this.controllers.renderController.resize();
-  };
-
-  private onCameraVelocityChange = (velocity: number): void => {
-    this.controllers.renderController.cameraVelocityUpdate(velocity);
-  };
-
-  private onCameraFlyModeChange = (enable: boolean): void => {
-    this.controllers.renderController.cameraFlyModeUpdate(enable);
   };
 
   private animate = (time: number): void => {

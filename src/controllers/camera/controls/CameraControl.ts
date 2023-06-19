@@ -15,7 +15,7 @@ export default class CameraControl extends SphereControl {
 
   protected canMove: boolean = true;
 
-  public velocity: number = 0.5;
+  public velocity: number = 1;
   public altitude: number = 5;
   public flyMode: boolean = true;
   public camera: any;

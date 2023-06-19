@@ -1,9 +1,11 @@
 import * as THREE from "three";
 import Program from "program";
 import BaseController from "../base";
+import { GUI } from "dat.gui";
 
 export default class RenderController extends BaseController {
   private renderer = new THREE.WebGLRenderer();
+  private gui = new GUI();
 
   public get domElement(): HTMLElement {
     return this.renderer.domElement;
@@ -20,6 +22,11 @@ export default class RenderController extends BaseController {
     );
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const cameraGUI = this.gui.addFolder("Camera");
+    cameraGUI.add(this.program.controllers.cameraController, "velocity", 0, 10);
+    cameraGUI.add(this.program.controllers.cameraController, "flyMode");
+    cameraGUI.open();
   }
 
   public resize() {

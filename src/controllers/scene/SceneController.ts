@@ -25,13 +25,14 @@ export default class SceneController extends BaseController {
 
     const fbxLoader = new FBXLoader();
 
-    fbxLoader.load("models/f16m/unwrapF16.fbx", (object) => {
+    fbxLoader.load("models/f16m/f16_solid.fbx", (object) => {
       object.scale.set(0.1, 0.1, 0.1);
-      object.position.set(0, 0, -10);
+      object.position.set(0, 0, -5);
 
       object.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
           child.castShadow = true;
+          child.position.set(0, -150, 0);
         }
       });
 
@@ -41,7 +42,7 @@ export default class SceneController extends BaseController {
       this.drawHitbox(object);
     });
 
-    fbxLoader.load("models/f16m/animation.fbx", (object) => {
+    fbxLoader.load("models/animation.fbx", (object) => {
       object.scale.set(0.1, 0.1, 0.1);
       object.position.set(140, 50, 0);
 
@@ -63,6 +64,21 @@ export default class SceneController extends BaseController {
       );
 
       animationAction.play();
+    });
+
+    fbxLoader.load("models/mountains.fbx", (object) => {
+      object.scale.set(0.01, 0.01, 0.01);
+      object.position.set(4000, -500, -4000);
+      object.rotation.y = Math.PI/3;
+
+      object.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          child.castShadow = true;
+        }
+      });
+
+      this.scene.add(object);
+      // this.program.controllers.physicsController.createRigidBody(object, 1);
     });
   }
 
@@ -105,6 +121,19 @@ export default class SceneController extends BaseController {
       object.position.x,
       object.position.y,
       object.position.z
+    );
+
+    hitbox.rotation.set(
+      object.rotation.x,
+      object.rotation.y,
+      object.rotation.z
+    );
+
+    hitbox.quaternion.set(
+      object.quaternion.x,
+      object.quaternion.y,
+      object.quaternion.z,
+      object.quaternion.w
     );
 
     hitbox.userData.object = object;

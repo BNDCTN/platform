@@ -45,7 +45,7 @@ export default class PhysicsController extends BaseController {
   public createRigidBody(
     obj: THREE.Object3D,
     mass: number = 0,
-    quaternion: THREE.Vector4 = new THREE.Vector4(0, 0, 0, 1)
+    quaternion: THREE.Quaternion = new THREE.Quaternion(0, 0, 0, 1)
   ) {
     const transform = new Ammo.btTransform();
     transform.setIdentity();
