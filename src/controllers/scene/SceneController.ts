@@ -25,7 +25,7 @@ export default class SceneController extends BaseController {
 
     const fbxLoader = new FBXLoader();
 
-    fbxLoader.load("models/f16m/f16_solid.fbx", (object) => {
+    fbxLoader.load("models/f16m/unwrapF16_details.fbx", (object) => {
       object.scale.set(0.1, 0.1, 0.1);
       object.position.set(0, 0, -5);
 

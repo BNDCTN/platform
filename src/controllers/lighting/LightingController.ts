@@ -42,6 +42,9 @@ export default class LightingController extends BaseController {
       this.mainLightPosZ
     );
 
+    this.mainLight.shadow.mapSize.width = 4096;
+    this.mainLight.shadow.mapSize.height = 4096;
+
     this.mainLightMesh.name = "MainLightMesh";
 
     this.program.controllers.sceneController.scene.add(
