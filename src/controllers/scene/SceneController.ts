@@ -8,7 +8,9 @@ import { Water } from "three/examples/jsm/objects/Water";
 export default class SceneController extends BaseController {
   public readonly scene = new THREE.Scene();
 
+  private clock = new THREE.Clock();
   private hitboxes: Array<THREE.LineSegments> = [];
+  private animationMixer?: THREE.AnimationMixer;
   private water?: Water;
 
   constructor(private readonly program: Program) {
@@ -23,8 +25,9 @@ export default class SceneController extends BaseController {
 
     const fbxLoader = new FBXLoader();
 
-    fbxLoader.load("models/f16m/f16fbx.fbx", (object) => {
+    fbxLoader.load("models/f16m/unwrapF16.fbx", (object) => {
       object.scale.set(0.1, 0.1, 0.1);
+      object.position.set(0, 0, -10);
 
       object.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
@@ -37,9 +40,35 @@ export default class SceneController extends BaseController {
 
       this.drawHitbox(object);
     });
+
+    fbxLoader.load("models/f16m/animation.fbx", (object) => {
+      object.scale.set(0.1, 0.1, 0.1);
+      object.position.set(140, 50, 0);
+
+      object.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          child.castShadow = true;
+        }
+      });
+
+      this.scene.add(object);
+      this.program.controllers.physicsController.createRigidBody(object, 1);
+
+      this.drawHitbox(object);
+
+      this.animationMixer = new THREE.AnimationMixer(object);
+
+      const animationAction = this.animationMixer.clipAction(
+        (object as any).animations[0]
+      );
+
+      animationAction.play();
+    });
   }
 
   public update(time?: number | undefined): void {
+    this.animationMixer?.update(this.clock.getDelta());
+
     this.hitboxes.forEach((hitbox) => {
       hitbox.position.set(
         hitbox.userData.object.position.x,
@@ -103,7 +132,7 @@ export default class SceneController extends BaseController {
     stoneTexture.repeat.set(20, 15);
 
     const platform = new THREE.Mesh(
-      new THREE.BoxGeometry(250, 2, 200),
+      new THREE.BoxGeometry(350, 2, 200),
       new THREE.MeshPhysicalMaterial({
         color: 0xeeeeee,
         map: stoneTexture,
