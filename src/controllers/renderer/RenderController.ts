@@ -4,7 +4,7 @@ import BaseController from "../base";
 import { GUI } from "dat.gui";
 
 export default class RenderController extends BaseController {
-  private renderer = new THREE.WebGLRenderer();
+  private renderer = new THREE.WebGLRenderer({ antialias: true });
   private gui = new GUI();
 
   public get domElement(): HTMLElement {

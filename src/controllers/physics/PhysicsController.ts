@@ -3,10 +3,12 @@ import Program from "program";
 import BaseController from "../base";
 import Ammo from "ammo.js";
 
+(window as any).Ammo = Ammo;
+
 export default class PhysicsController extends BaseController {
   private physicsUniverse: any;
   private tmpTransformation: any;
-  private rigidBodyList: any[] = [];
+  private rigidBodies: any[] = [];
 
   constructor(private readonly program: Program) {
     super();
@@ -20,8 +22,8 @@ export default class PhysicsController extends BaseController {
   public update(deltaTime?: number | undefined): void {
     this.physicsUniverse.stepSimulation(deltaTime, 1);
 
-    for (let i = 0; i < this.rigidBodyList.length; i++) {
-      const Graphics_Obj = this.rigidBodyList[i] as any;
+    for (let i = 0; i < this.rigidBodies.length; i++) {
+      const Graphics_Obj = this.rigidBodies[i] as any;
       const Physics_Obj = Graphics_Obj.userData.physicsBody;
       const motionState = Physics_Obj.getMotionState();
 
@@ -42,9 +44,54 @@ export default class PhysicsController extends BaseController {
     }
   }
 
-  public createRigidBody(
+  public createRigidBodyBox(
     obj: THREE.Object3D,
     mass: number = 0,
+    quaternion: THREE.Quaternion = new THREE.Quaternion(0, 0, 0, 1)
+  ) {
+    const structColShape = this.createCollisionBoxShape(obj);
+    this.createRigidBody(obj, mass, quaternion, structColShape);
+  }
+
+  public createRigidBodySphere(
+    obj: THREE.Mesh,
+    mass: number = 0,
+    quaternion: THREE.Quaternion = new THREE.Quaternion(0, 0, 0, 1)
+  ) {
+    const structColShape = this.createCollisionSphereShape(obj);
+    this.createRigidBody(obj, mass, quaternion, structColShape);
+  }
+
+  private createRigidBody(
+    obj: THREE.Object3D,
+    mass: number = 0,
+    quaternion: THREE.Quaternion,
+    structColShape: any
+  ) {
+    const defaultMotionState = this.createBtDefaultMotionState(obj, quaternion);
+    const localInertia = new Ammo.btVector3(0, 0, 0);
+
+    structColShape.calculateLocalInertia(mass, localInertia);
+
+    const rBodyInfo = new Ammo.btRigidBodyConstructionInfo(
+      mass,
+      defaultMotionState,
+      structColShape,
+      localInertia
+    );
+    const rBody = new Ammo.btRigidBody(rBodyInfo);
+
+    this.physicsUniverse.addRigidBody(rBody);
+    obj.userData.physicsBody = rBody;
+    this.rigidBodies.push(obj);
+
+    rBody.setFriction(4);
+    rBody.setRollingFriction(10);
+    rBody.setActivationState(4);
+  }
+
+  private createBtDefaultMotionState(
+    obj: THREE.Object3D,
     quaternion: THREE.Quaternion = new THREE.Quaternion(0, 0, 0, 1)
   ) {
     const transform = new Ammo.btTransform();
@@ -60,10 +107,13 @@ export default class PhysicsController extends BaseController {
         quaternion.w
       )
     );
-    const defaultMotionState = new Ammo.btDefaultMotionState(transform);
+    return new Ammo.btDefaultMotionState(transform);
+  }
 
+  private createCollisionBoxShape(obj: THREE.Object3D) {
     const boundingBox = new THREE.Box3().setFromObject(obj);
     const dimensions = new THREE.Vector3();
+
     boundingBox.getSize(dimensions);
 
     const structColShape = new Ammo.btBoxShape(
@@ -74,22 +124,15 @@ export default class PhysicsController extends BaseController {
       )
     );
     structColShape.setMargin(0.05);
+    return structColShape;
+  }
 
-    const localInertia = new Ammo.btVector3(0, 0, 0);
-    structColShape.calculateLocalInertia(mass, localInertia);
-
-    const RBody_Info = new Ammo.btRigidBodyConstructionInfo(
-      mass,
-      defaultMotionState,
-      structColShape,
-      localInertia
+  private createCollisionSphereShape(obj: THREE.Mesh) {
+    const structColShape = new Ammo.btSphereShape(
+      (obj.geometry as THREE.SphereGeometry).parameters.radius
     );
-    const RBody = new Ammo.btRigidBody(RBody_Info);
-    this.physicsUniverse.addRigidBody(RBody);
-
-    obj.userData.physicsBody = RBody;
-
-    this.rigidBodyList.push(obj);
+    structColShape.setMargin(0.05);
+    return structColShape;
   }
 
   private initPhysicsUniverse() {

@@ -21,7 +21,7 @@ export default class SceneController extends BaseController {
     this.renderSky();
     this.renderWater();
     this.renderPlatform();
-    this.renderFallingCube();
+    this.renderFallingItems();
 
     const fbxLoader = new FBXLoader();
 
@@ -32,12 +32,13 @@ export default class SceneController extends BaseController {
       object.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
           child.castShadow = true;
+          child.receiveShadow = true;
           child.position.set(0, -150, 0);
         }
       });
 
       this.scene.add(object);
-      this.program.controllers.physicsController.createRigidBody(object, 1);
+      this.program.controllers.physicsController.createRigidBodyBox(object, 1);
 
       this.drawHitbox(object);
     });
@@ -49,11 +50,12 @@ export default class SceneController extends BaseController {
       object.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
           child.castShadow = true;
+          child.receiveShadow = true;
         }
       });
 
       this.scene.add(object);
-      this.program.controllers.physicsController.createRigidBody(object, 1);
+      this.program.controllers.physicsController.createRigidBodyBox(object, 10);
 
       this.drawHitbox(object);
 
@@ -74,11 +76,11 @@ export default class SceneController extends BaseController {
       object.traverse((child) => {
         if ((child as THREE.Mesh).isMesh) {
           child.castShadow = true;
+          child.receiveShadow = true;
         }
       });
 
       this.scene.add(object);
-      // this.program.controllers.physicsController.createRigidBody(object, 1);
     });
   }
 
@@ -169,10 +171,11 @@ export default class SceneController extends BaseController {
     );
 
     platform.name = "Platform";
+    platform.castShadow = true;
     platform.receiveShadow = true;
 
     this.scene.add(platform);
-    this.program.controllers.physicsController.createRigidBody(platform);
+    this.program.controllers.physicsController.createRigidBodyBox(platform);
   }
 
   private renderWater() {
@@ -197,7 +200,7 @@ export default class SceneController extends BaseController {
     this.scene.add(this.water);
   }
 
-  private renderFallingCube() {
+  private renderFallingItems() {
     const cube = new THREE.Mesh(
       new THREE.BoxGeometry(25, 25, 25),
       new THREE.MeshPhongMaterial({
@@ -205,10 +208,25 @@ export default class SceneController extends BaseController {
       })
     );
 
-    cube.position.set(0, 50, 50);
+    cube.position.set(0, 150, 55);
     cube.castShadow = true;
+    cube.receiveShadow = true;
 
     this.scene.add(cube);
-    this.program.controllers.physicsController.createRigidBody(cube, 1);
+    this.program.controllers.physicsController.createRigidBodyBox(cube, 2);
+
+    const sphere = new THREE.Mesh(
+      new THREE.SphereGeometry(10, 25, 25),
+      new THREE.MeshPhongMaterial({
+        color: Math.random() * 0xffffff,
+      })
+    );
+
+    sphere.position.set(100, 150, 0);
+    sphere.castShadow = true;
+    sphere.receiveShadow = true;
+
+    this.scene.add(sphere);
+    this.program.controllers.physicsController.createRigidBodySphere(sphere, 50);
   }
 }
