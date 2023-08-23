@@ -13,7 +13,7 @@ export default class CameraControl extends SphereControl {
   protected movTimeout: number = 0;
   protected movClrTimeout: number = 50;
 
-  protected canMove: boolean = true;
+  protected isStatic: boolean = false;
 
   public velocity: number = 1;
   public altitude: number = 5;
@@ -34,6 +34,10 @@ export default class CameraControl extends SphereControl {
     addEventListener("mousemove", this.onMouseMoveEventHandler);
     addEventListener("keydown", this.onKeyDownEventHandler);
     addEventListener("keyup", this.onKeyUpEventHandler);
+  }
+
+  public set static(value: boolean) {
+    this.isStatic = value;
   }
 
   public moveForward = (value: number = this.velocity): void => {
@@ -94,6 +98,9 @@ export default class CameraControl extends SphereControl {
   };
 
   public update(): void {
+    if (this.isStatic) {
+      return;
+    }
     this.keysPressed["ArrowUp"] && this.lookUp();
     this.keysPressed["ArrowDown"] && this.lookDown();
     this.keysPressed["ArrowLeft"] && this.turnLeft();

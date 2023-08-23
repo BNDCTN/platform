@@ -5,6 +5,9 @@ import Ammo from "ammo.js";
 
 (window as any).Ammo = Ammo;
 
+const FLAGS = { CF_KINEMATIC_OBJECT: 2 };
+const STATE = { DISABLE_DEACTIVATION: 4 };
+
 export default class PhysicsController extends BaseController {
   private physicsUniverse: any;
   private tmpTransformation: any;
@@ -44,6 +47,17 @@ export default class PhysicsController extends BaseController {
     }
   }
 
+  public createRigidBodyFromMesh(
+    obj: THREE.Mesh,
+    mass: number = 0,
+    quaternion: THREE.Quaternion = new THREE.Quaternion(0, 0, 0, 1)
+  ) {
+    const structColShape = this.createTriangleShapeByBufferGeometry(
+      obj.geometry as THREE.BufferGeometry
+    );
+    this.createRigidBody(obj, mass, quaternion, structColShape);
+  }
+
   public createRigidBodyBox(
     obj: THREE.Object3D,
     mass: number = 0,
@@ -81,13 +95,13 @@ export default class PhysicsController extends BaseController {
     );
     const rBody = new Ammo.btRigidBody(rBodyInfo);
 
+    // rBody.setFriction(4);
+    // rBody.setRollingFriction(10);
+    rBody.setActivationState(STATE.DISABLE_DEACTIVATION);
+
     this.physicsUniverse.addRigidBody(rBody);
     obj.userData.physicsBody = rBody;
     this.rigidBodies.push(obj);
-
-    rBody.setFriction(4);
-    rBody.setRollingFriction(10);
-    rBody.setActivationState(4);
   }
 
   private createBtDefaultMotionState(
@@ -133,6 +147,58 @@ export default class PhysicsController extends BaseController {
     );
     structColShape.setMargin(0.05);
     return structColShape;
+  }
+
+  private createTriangleShapeByBufferGeometry(geometry: THREE.BufferGeometry) {
+    //new ammo triangles
+    let triangle,
+      triangle_mesh = new Ammo.btTriangleMesh();
+
+    //declare triangles position vectors
+    let vectA = new Ammo.btVector3(0, 0, 0);
+    let vectB = new Ammo.btVector3(0, 0, 0);
+    let vectC = new Ammo.btVector3(0, 0, 0);
+
+    //retrieve vertices positions from object
+    let verticesPos = geometry.getAttribute("position").array;
+    let triangles = [];
+
+    for (let i = 0; i < verticesPos.length; i += 3) {
+      triangles.push({
+        x: verticesPos[i],
+        y: verticesPos[i + 1],
+        z: verticesPos[i + 2],
+      });
+    }
+
+    //use triangles data to draw ammo shape
+    for (let i = 0; i < triangles.length - 3; i += 3) {
+      vectA.setX(triangles[i].x);
+      vectA.setY(triangles[i].y);
+      vectA.setZ(triangles[i].z);
+
+      vectB.setX(triangles[i + 1].x);
+      vectB.setY(triangles[i + 1].y);
+      vectB.setZ(triangles[i + 1].z);
+
+      vectC.setX(triangles[i + 2].x);
+      vectC.setY(triangles[i + 2].y);
+      vectC.setZ(triangles[i + 2].z);
+
+      triangle_mesh.addTriangle(vectA, vectB, vectC, true);
+    }
+    //Ammo vectors should be destroyed after use to avoid memory leak.
+    Ammo.destroy(vectA);
+    Ammo.destroy(vectB);
+    Ammo.destroy(vectC);
+
+    // var shape = new Ammo.btBvhTriangleMeshShape(triangle_mesh, true);
+
+    var shape = new Ammo.btConvexTriangleMeshShape(triangle_mesh, true);
+
+    shape.setMargin(0);
+
+    return shape;
   }
 
   private initPhysicsUniverse() {

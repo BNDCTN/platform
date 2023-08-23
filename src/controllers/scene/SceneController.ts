@@ -4,6 +4,7 @@ import BaseController from "../base";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader";
 import { RGBELoader } from "three/examples/jsm/loaders/RGBELoader";
 import { Water } from "three/examples/jsm/objects/Water";
+import F16 from "../../units/F16";
 
 export default class SceneController extends BaseController {
   public readonly scene = new THREE.Scene();
@@ -12,9 +13,11 @@ export default class SceneController extends BaseController {
   private hitboxes: Array<THREE.LineSegments> = [];
   private animationMixer?: THREE.AnimationMixer;
   private water?: Water;
+  private f16: F16;
 
   constructor(private readonly program: Program) {
     super();
+    this.f16 = new F16();
   }
 
   public initialize(): void {
@@ -22,66 +25,25 @@ export default class SceneController extends BaseController {
     this.renderWater();
     this.renderPlatform();
     this.renderFallingItems();
+    this.renderAnimatedFan();
 
-    const fbxLoader = new FBXLoader();
+    this.f16
+      .initialize(
+        this.program.controllers.cameraController.cameraControl.camera
+      )
+      .then((group) => {
+        this.scene.add(group);
+        // this.drawHitbox(group);
 
-    fbxLoader.load("models/f16m/unwrapF16_details.fbx", (object) => {
-      object.scale.set(0.1, 0.1, 0.1);
-      object.position.set(0, 0, -5);
-
-      object.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh) {
-          child.castShadow = true;
-          child.receiveShadow = true;
-          child.position.set(0, -150, 0);
-        }
+        group.traverse((child) => {
+          if ((child as THREE.Mesh).isMesh) {
+            this.program.controllers.physicsController.createRigidBodyFromMesh(
+              child as THREE.Mesh,
+              1
+            );
+          }
+        });
       });
-
-      this.scene.add(object);
-      this.program.controllers.physicsController.createRigidBodyBox(object, 1);
-
-      this.drawHitbox(object);
-    });
-
-    fbxLoader.load("models/animation.fbx", (object) => {
-      object.scale.set(0.1, 0.1, 0.1);
-      object.position.set(140, 50, 0);
-
-      object.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh) {
-          child.castShadow = true;
-          child.receiveShadow = true;
-        }
-      });
-
-      this.scene.add(object);
-      this.program.controllers.physicsController.createRigidBodyBox(object, 10);
-
-      this.drawHitbox(object);
-
-      this.animationMixer = new THREE.AnimationMixer(object);
-
-      const animationAction = this.animationMixer.clipAction(
-        (object as any).animations[0]
-      );
-
-      animationAction.play();
-    });
-
-    fbxLoader.load("models/mountains.fbx", (object) => {
-      object.scale.set(0.01, 0.01, 0.01);
-      object.position.set(4000, -500, -4000);
-      object.rotation.y = Math.PI/3;
-
-      object.traverse((child) => {
-        if ((child as THREE.Mesh).isMesh) {
-          child.castShadow = true;
-          child.receiveShadow = true;
-        }
-      });
-
-      this.scene.add(object);
-    });
   }
 
   public update(time?: number | undefined): void {
@@ -103,6 +65,8 @@ export default class SceneController extends BaseController {
     if (this.water) {
       (this.water.material as any).uniforms["time"].value += 1.0 / 60.0;
     }
+
+    this.f16.update();
   }
 
   private drawHitbox(object: THREE.Object3D) {
@@ -141,6 +105,48 @@ export default class SceneController extends BaseController {
     hitbox.userData.object = object;
     this.hitboxes.push(hitbox);
     this.scene.add(hitbox);
+  }
+
+  private renderAnimatedFan() {
+    const fbxLoader = new FBXLoader();
+
+    fbxLoader.load("models/animation.fbx", (object) => {
+      object.scale.set(0.1, 0.1, 0.1);
+      object.position.set(140, 50, 0);
+
+      object.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+
+      this.scene.add(object);
+      this.program.controllers.physicsController.createRigidBodyBox(object, 10);
+
+      this.drawHitbox(object);
+
+      this.animationMixer = new THREE.AnimationMixer(object);
+      const animationAction = this.animationMixer.clipAction(
+        (object as any).animations[0]
+      );
+      animationAction.play();
+    });
+
+    fbxLoader.load("models/mountains.fbx", (object) => {
+      object.scale.set(0.01, 0.01, 0.01);
+      object.position.set(4000, -500, -4000);
+      object.rotation.y = Math.PI / 3;
+
+      object.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          child.castShadow = true;
+          child.receiveShadow = true;
+        }
+      });
+
+      this.scene.add(object);
+    });
   }
 
   private renderSky() {
@@ -227,6 +233,9 @@ export default class SceneController extends BaseController {
     sphere.receiveShadow = true;
 
     this.scene.add(sphere);
-    this.program.controllers.physicsController.createRigidBodySphere(sphere, 50);
+    this.program.controllers.physicsController.createRigidBodySphere(
+      sphere,
+      50
+    );
   }
 }

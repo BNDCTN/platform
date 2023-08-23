@@ -1,11 +1,14 @@
 import ViewManager from "./ViewManager";
 import Controllers from "./controllers/Controllers";
+import EventEmitter from "./events/EventEmitter";
+import { Events } from "./events/Program";
 
-class Program {
+class Program extends EventEmitter {
   private viewManager = new ViewManager(document);
   public readonly controllers: Controllers;
 
   constructor() {
+    super();
     this.controllers = new Controllers(this);
     this.controllers.initialize();
 
@@ -34,6 +37,7 @@ class Program {
     this.viewManager.statsBegin();
 
     this.controllers.update(time);
+    this.emit(Events.Update, time);
 
     this.viewManager.statsEnd();
     requestAnimationFrame(this.animate);

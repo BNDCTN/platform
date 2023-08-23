@@ -37,14 +37,6 @@ export default class RenderController extends BaseController {
     this.renderer.domElement.requestPointerLock();
   }
 
-  public cameraVelocityUpdate(velocity: number) {
-    this.program.controllers.cameraController.cameraControl.velocity = velocity;
-  }
-
-  public cameraFlyModeUpdate(enable: boolean) {
-    this.program.controllers.cameraController.cameraControl.flyMode = enable;
-  }
-
   public update(time: number) {
     const { scene } = this.program.controllers.sceneController;
     const { camera } = this.program.controllers.cameraController.cameraControl;
