@@ -10,8 +10,8 @@ import type PhysicsBody from "@/core/systems/PhysicsBody";
 
 // x/y measured from the model's rearmost vertices; z = 0 because the model is
 // shifted so the nozzle centerline is the entity origin
-const NOZZLE_LOCAL_POSITION = new THREE.Vector3(-47, 9.5, 0);
-const FLAME_LENGTH = 30;
+const NOZZLE_LOCAL_POSITION = new THREE.Vector3(-4.39, 0.89, 0);
+const FLAME_LENGTH = 2.8;
 const FLAME_VISIBLE_ABOVE_THROTTLE = 0.02;
 const FLICKER_RADIANS_PER_SECOND = 30;
 
@@ -64,11 +64,11 @@ export default class F16 extends GameObject {
 
   public async init(): Promise<void> {
     const model = await this.assets.loadModel(f16ModelUrl);
-    model.scale.set(0.1, 0.1, 0.1);
-    // align the FUSELAGE axis (nozzle centerline, z=11 in raw model space) with
-    // the entity origin so the chase camera sits dead astern; the raw FBX z
-    // extent is asymmetric (-46..+82) because of the wings
-    model.position.z = -11;
+    // raw FBX is 1612 units nose to tail; a real F-16C is 15.06 m
+    model.scale.setScalar(15.06 / 1612.4);
+    // align the FUSELAGE axis with the entity origin so the chase camera sits
+    // dead astern; the raw FBX z extent is asymmetric because of the wings
+    model.position.z = -1.03;
     model.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         this.enableShadows(child as THREE.Mesh);
@@ -86,6 +86,8 @@ export default class F16 extends GameObject {
         linearDamping: 0.01,
         angularDamping: 0.9,
         neverSleep: true,
+        // at cruise the jet covers more than a crate's width per physics step
+        continuousCollision: { motionThreshold: 3.7, sphereRadius: 1.9 },
         entity: this,
       })
     );
@@ -177,7 +179,7 @@ export default class F16 extends GameObject {
 
     const fadeTexture = this.trackTexture(createFadeTexture());
     const flameGeometry = this.trackGeometry(
-      new THREE.ConeBufferGeometry(5, FLAME_LENGTH, 16, 1, true)
+      new THREE.ConeBufferGeometry(0.47, FLAME_LENGTH, 16, 1, true)
     );
     // base at the nozzle, apex trailing along local +Y
     flameGeometry.translate(0, FLAME_LENGTH / 2, 0);
@@ -193,12 +195,12 @@ export default class F16 extends GameObject {
     halo.rotation.z = Math.PI / 2;
 
     const core = new THREE.Mesh(
-      this.trackGeometry(new THREE.SphereBufferGeometry(4, 12, 12)),
+      this.trackGeometry(new THREE.SphereBufferGeometry(0.37, 12, 12)),
       coreMaterial
     );
 
-    const light = new THREE.PointLight(0x7fb2ff, 0, 150);
-    light.position.set(-10, 0, 0);
+    const light = new THREE.PointLight(0x7fb2ff, 0, 14);
+    light.position.set(-0.93, 0, 0);
 
     group.add(flame, halo, core, light);
     this.object3d.add(group);

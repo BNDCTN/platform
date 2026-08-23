@@ -5,10 +5,10 @@ import waterNormalsUrl from "@/assets/textures/waternormals.jpg";
 import type AssetSystem from "@/core/systems/AssetSystem";
 import type PhysicsSystem from "@/core/systems/PhysicsSystem";
 
-// reaches past the camera far plane (20000) so its edge is never visible
-const SURFACE_SIZE = 40000;
+// reaches past the camera far plane so its edge is never visible
+const SURFACE_SIZE = 11200;
 // a deep collider instead of a thin plane - fast falls would tunnel through a thin one
-const COLLIDER_DEPTH = 200;
+const COLLIDER_DEPTH = 19;
 
 export default class WaterSurface extends GameObject {
   private water?: Water;
