@@ -15,22 +15,22 @@ import Carrier from "./environment/Carrier";
 import WaterSurface from "./environment/WaterSurface";
 import WindTurbine from "./environment/WindTurbine";
 import Crate from "./environment/Crate";
-import { DECK_LENGTH, DECK_TOP_Y } from "./deckLayout";
+import { DECK_BOW_X, DECK_TOP_Y } from "./deckLayout";
 import { FLIGHT_BINDINGS, FLIGHT_GRAVITY_Y } from "./constants";
 
-// offshore wind farm, well left of the takeoff line
+// offshore wind farm, well off the port beam
 const TURBINE_POSITIONS = [
-  new THREE.Vector3(-150, 0, -450),
-  new THREE.Vector3(100, 0, -500),
-  new THREE.Vector3(350, 0, -460),
-  new THREE.Vector3(600, 0, -520),
+  new THREE.Vector3(-1400, 0, -2600),
+  new THREE.Vector3(600, 0, -3200),
+  new THREE.Vector3(2600, 0, -2700),
+  new THREE.Vector3(4400, 0, -3600),
 ];
 
 /** Crate wall standing on the deck at the end of the runway. */
 const CRATE_WALL = {
-  x: DECK_LENGTH / 2 - 25,
-  crateSize: 12,
-  columns: 6,
+  x: DECK_BOW_X - 260,
+  crateSize: 30,
+  columns: 8,
   rows: 5,
   crateMass: 1.5,
 };
@@ -111,7 +111,7 @@ export default class FlightGame implements Game {
   private async spawnEssentials(ctx: EngineContext, sunDirection: THREE.Vector3): Promise<void> {
     const [f16] = await Promise.all([
       ctx.world.spawn(new F16(ctx.physics, ctx.assets, ctx.input)),
-      ctx.world.spawn(new Carrier(ctx.physics)),
+      ctx.world.spawn(new Carrier(ctx.assets, ctx.physics)),
       ctx.world.spawn(new WaterSurface(ctx.assets, ctx.physics, sunDirection)),
       ctx.world.spawn(new Lights(sunDirection)),
     ]);

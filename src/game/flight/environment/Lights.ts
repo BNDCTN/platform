@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import GameObject from "@/core/GameObject";
 
-const SUN_DISTANCE = 1500;
-const SHADOW_AREA = 700;
+const SUN_DISTANCE = 6000;
+// wide enough to cover the whole 3561-unit (333 m) ship, not just the plane
+const SHADOW_AREA = 2600;
 
 export default class Lights extends GameObject {
   private sun?: THREE.DirectionalLight;
