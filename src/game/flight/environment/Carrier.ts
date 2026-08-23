@@ -1,48 +1,46 @@
 import * as THREE from "three";
 import GameObject from "@/core/GameObject";
+import carrierModelUrl from "@/assets/models/carrier.fbx";
 import createDeckTexture from "./deckTexture";
 import {
+  CARRIER_POSITION,
+  CARRIER_SCALE,
   DECK_CENTER_Z,
   DECK_LENGTH,
-  DECK_THICKNESS,
   DECK_TOP_Y,
   DECK_WIDTH,
-  HULL_HEIGHT,
 } from "../deckLayout";
+import type AssetSystem from "@/core/systems/AssetSystem";
 import type PhysicsSystem from "@/core/systems/PhysicsSystem";
 
-/** One human floor at this world scale (~8.5 units per meter). */
-const FLOOR_HEIGHT = 26;
+/** Mesh names as authored in carrier.fbx. */
+const MESH = {
+  hull: "Box001",
+  island: "Object001",
+  mast: "Cylinder001",
+  radarBars: ["Cylinder003", "Cylinder004"],
+};
 
-const ISLAND_X = 150;
-const ISLAND_Z = 265;
-const MAST_HEIGHT = 62;
-const MAST_LEG_HEIGHT = 50;
-const MAST_LEG_RAKE = 0.24;
-/** Beacon sits this far above the mast top. */
-const BEACON_CLEARANCE = 8;
-const BEACON_BLINK_PERIOD_SECONDS = 1.6;
-const RADAR_SPIN_RADIANS_PER_SECOND = 1.5;
+/**
+ * A lift alone cannot separate the overlay from the deck face it covers: at
+ * kilometre distances the depth buffer has far less than a unit of precision,
+ * so the polygon offset below does the real work.
+ */
+const DECK_OVERLAY_LIFT = 3;
+const LIGHT_HEIGHT = 2;
 
-/** Tapering island tiers, bottom to top; the bridge level overhangs as wings. */
-const ISLAND_TIERS = [
-  { length: 180, depth: 56, floors: 2, offsetX: 0 },
-  { length: 145, depth: 50, floors: 2, offsetX: -8 },
-  { length: 115, depth: 70, floors: 1, offsetX: -14 },
-  { length: 60, depth: 46, floors: 1, offsetX: -6 },
-];
-/** Tiers below this height wear the darker hull tone. */
-const UPPER_TIER_START_HEIGHT = FLOOR_HEIGHT * 4;
-const WINDOW_BAND = { height: 7, proudBy: 1.5, belowCeiling: 11 };
-
-const FUNNEL = { offsetX: 118, length: 44, depth: 30, floors: 3 };
-
-const CENTERLINE_LIGHT_SPACING = 40;
-const CENTERLINE_MARGIN = 40;
+const EDGE_LIGHT_SPACING = 90;
+const EDGE_LIGHT_INSET = 12;
+const EDGE_LIGHT_STERN_INSET = 60;
+const CENTERLINE_LIGHT_SPACING = 60;
+const CENTERLINE_MARGIN = 120;
 /** How fast the light wave travels toward the bow, world units per second. */
-const CHASE_SPEED = 500;
-const CHASE_TAIL_LENGTH = 220;
+const CHASE_SPEED = 1400;
+const CHASE_TAIL_LENGTH = 700;
 const LIGHT_IDLE_BRIGHTNESS = 0.18;
+
+const BEACON_BLINK_PERIOD_SECONDS = 1.6;
+const RADAR_SPIN_RADIANS_PER_SECOND = 0.9;
 
 export default class Carrier extends GameObject {
   private chasePhase = 0;
@@ -50,36 +48,45 @@ export default class Carrier extends GameObject {
   private centerlineColors?: THREE.Float32BufferAttribute;
   /** Light positions pre-offset into wave-run coordinates (0..runLength). */
   private centerlineWavePositions: number[] = [];
-  private radarBar?: THREE.Mesh;
+  private readonly radarPivots: THREE.Group[] = [];
   private beaconMaterial?: THREE.PointsMaterial;
   private beaconLight?: THREE.PointLight;
 
-  private hullMaterial!: THREE.MeshPhongMaterial;
-  private superstructureMaterial!: THREE.MeshPhongMaterial;
-  private windowMaterial!: THREE.MeshPhongMaterial;
-
-  constructor(private readonly physics: PhysicsSystem) {
+  constructor(
+    private readonly assets: AssetSystem,
+    private readonly physics: PhysicsSystem
+  ) {
     super();
   }
 
-  public init(): void {
-    this.hullMaterial = this.track(new THREE.MeshPhongMaterial({ color: 0x565c62 }));
-    this.superstructureMaterial = this.track(new THREE.MeshPhongMaterial({ color: 0x6c737a }));
-    this.windowMaterial = this.track(new THREE.MeshPhongMaterial({ color: 0x10171d }));
-
-    const ship = this.buildShip();
-    const { island, solidParts } = this.buildIsland();
+  public async init(): Promise<void> {
+    const ship = await this.assets.loadModel(carrierModelUrl);
+    this.paint(ship);
+    ship.rotation.y = -Math.PI / 2;
+    ship.scale.setScalar(CARRIER_SCALE);
+    ship.position.set(CARRIER_POSITION.x, CARRIER_POSITION.y, CARRIER_POSITION.z);
     this.object3d.add(ship);
-    this.object3d.add(island);
+    this.object3d.updateMatrixWorld(true);
 
-    this.buildEdgeLights();
-    this.buildCenterlineLights();
+    this.addFlightDeck();
+    this.addEdgeLights();
+    this.addCenterlineLights();
+    this.addBeacon(ship);
+    this.collectRadarPivots(ship);
 
-    // the mast/antenna rigging stays out of the collider: a whole-island AABB
-    // would put an invisible wall far above the visible structure
+    // hull and island only: boxing the rigging too would wall off the sky
+    // above the visible superstructure
+    const solidParts = [MESH.hull, MESH.island].map((name) => {
+      const part = ship.getObjectByName(name);
+      if (!part) {
+        throw new Error(`carrier.fbx is missing mesh "${name}" - the deck would not be solid`);
+      }
+      return part;
+    });
+
     this.trackBody(
       this.physics,
-      this.physics.createCompoundBoxBody(this.object3d, [ship, ...solidParts], {
+      this.physics.createCompoundBoxBody(this.object3d, solidParts, {
         friction: 1,
         entity: this,
       })
@@ -87,204 +94,105 @@ export default class Carrier extends GameObject {
   }
 
   public update(deltaSeconds: number): void {
-    this.spinRadar(deltaSeconds);
+    this.spinRadars(deltaSeconds);
     this.blinkBeacon(deltaSeconds);
     this.advanceCenterlineWave(deltaSeconds);
   }
 
-  private buildShip(): THREE.Group {
-    const ship = new THREE.Group();
-
-    const hull = new THREE.Mesh(
-      this.trackGeometry(
-        new THREE.BoxBufferGeometry(DECK_LENGTH - 80, HULL_HEIGHT, DECK_WIDTH - 60)
-      ),
-      this.track(new THREE.MeshPhongMaterial({ color: 0x4a4f55 }))
+  /** The model ships without textures, so every part is coloured by role. */
+  private paint(ship: THREE.Object3D): void {
+    const hullMaterial = this.track(
+      new THREE.MeshPhongMaterial({ color: 0x3f464d, shininess: 8 })
     );
-    hull.position.set(0, DECK_TOP_Y - DECK_THICKNESS - HULL_HEIGHT / 2 + 1, DECK_CENTER_Z);
-    this.enableShadows(hull);
-    ship.add(hull);
-
-    const deckSideMaterial = this.track(new THREE.MeshPhongMaterial({ color: 0x33373b }));
-    const deckTopMaterial = this.track(
-      new THREE.MeshPhongMaterial({ color: 0xffffff, map: this.trackTexture(createDeckTexture()) })
+    const superstructureMaterial = this.track(
+      new THREE.MeshPhongMaterial({ color: 0x6a7278, shininess: 12 })
     );
-    // box face material order: +x, -x, +y (top), -y, +z, -z
-    const deck = new THREE.Mesh(
-      this.trackGeometry(new THREE.BoxBufferGeometry(DECK_LENGTH, DECK_THICKNESS, DECK_WIDTH)),
-      [
-        deckSideMaterial,
-        deckSideMaterial,
-        deckTopMaterial,
-        deckSideMaterial,
-        deckSideMaterial,
-        deckSideMaterial,
-      ]
+    const riggingMaterial = this.track(
+      new THREE.MeshPhongMaterial({ color: 0x8b9299, shininess: 20 })
     );
-    deck.position.set(0, DECK_TOP_Y - DECK_THICKNESS / 2, DECK_CENTER_Z);
-    this.enableShadows(deck);
-    ship.add(deck);
 
-    return ship;
-  }
-
-  /** `solidParts` are the collidable volumes; the mast rigging is visual only. */
-  private buildIsland(): { island: THREE.Group; solidParts: THREE.Object3D[] } {
-    const island = new THREE.Group();
-    const solidParts: THREE.Object3D[] = [];
-
-    const towerTopY = this.buildTiers(island, solidParts);
-    solidParts.push(this.buildFunnel(island));
-    this.buildMast(island, towerTopY);
-    this.buildBeacon(island, towerTopY + MAST_HEIGHT + BEACON_CLEARANCE);
-
-    return { island, solidParts };
-  }
-
-  /** Stacks the tiers with a window band per floor; returns the height of the top deck. */
-  private buildTiers(island: THREE.Group, solidParts: THREE.Object3D[]): number {
-    let bottomY = 0;
-    for (const tier of ISLAND_TIERS) {
-      const tierHeight = tier.floors * FLOOR_HEIGHT;
-      const material =
-        bottomY < UPPER_TIER_START_HEIGHT ? this.hullMaterial : this.superstructureMaterial;
-      solidParts.push(
-        this.addBox(island, tier.length, tierHeight, tier.depth, ISLAND_X + tier.offsetX, bottomY, material)
-      );
-
-      for (let floor = 0; floor < tier.floors; floor++) {
-        this.addBox(
-          island,
-          tier.length + WINDOW_BAND.proudBy,
-          WINDOW_BAND.height,
-          tier.depth + WINDOW_BAND.proudBy,
-          ISLAND_X + tier.offsetX,
-          bottomY + floor * FLOOR_HEIGHT + FLOOR_HEIGHT - WINDOW_BAND.belowCeiling,
-          this.windowMaterial
-        );
+    const replaced = new Set<THREE.Material>();
+    ship.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (!mesh.isMesh) {
+        return;
       }
-      bottomY += tierHeight;
-    }
-    return bottomY;
+      const original = mesh.material;
+      (Array.isArray(original) ? original : [original]).forEach((m) => replaced.add(m));
+
+      if (mesh.name === MESH.hull) {
+        mesh.material = hullMaterial;
+      } else if (mesh.name === MESH.island) {
+        mesh.material = superstructureMaterial;
+      } else {
+        mesh.material = riggingMaterial;
+      }
+      this.enableShadows(mesh);
+    });
+    // the loader's own materials are ours to release once nothing references them
+    replaced.forEach((material) => material.dispose());
   }
 
-  private buildFunnel(island: THREE.Group): THREE.Mesh {
-    const funnel = this.addBox(
-      island,
-      FUNNEL.length,
-      FUNNEL.floors * FLOOR_HEIGHT,
-      FUNNEL.depth,
-      ISLAND_X + FUNNEL.offsetX,
-      0,
-      this.hullMaterial
+  /** Painted deck surface laid over the model's bare deck face. */
+  private addFlightDeck(): void {
+    const deck = new THREE.Mesh(
+      this.trackGeometry(new THREE.PlaneBufferGeometry(DECK_LENGTH, DECK_WIDTH)),
+      this.track(
+        new THREE.MeshPhongMaterial({
+          map: this.trackTexture(createDeckTexture()),
+          shininess: 4,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -4,
+        })
+      )
     );
-    this.addBox(island, 2, 22, 2, ISLAND_X + FUNNEL.offsetX, FUNNEL.floors * FLOOR_HEIGHT, this.hullMaterial);
-    return funnel;
+    deck.rotation.x = -Math.PI / 2;
+    deck.position.set(0, DECK_TOP_Y + DECK_OVERLAY_LIFT, DECK_CENTER_Z);
+    deck.receiveShadow = true;
+    this.object3d.add(deck);
   }
 
-  /** Lattice mast centered on the top cab: vertical core, raked legs, crossbars, radar. */
-  private buildMast(island: THREE.Group, baseY: number): void {
-    const mastX = ISLAND_X - 6;
-
-    this.addBox(island, 4, MAST_HEIGHT, 4, mastX, baseY, this.hullMaterial);
-    this.addBox(island, 3, MAST_LEG_HEIGHT, 3, mastX - 12, baseY, this.hullMaterial).rotation.z =
-      -MAST_LEG_RAKE;
-    this.addBox(island, 3, MAST_LEG_HEIGHT, 3, mastX + 12, baseY, this.hullMaterial).rotation.z =
-      MAST_LEG_RAKE;
-    this.addBox(island, 34, 2.5, 2.5, mastX, baseY + 24, this.hullMaterial);
-    this.addBox(island, 24, 2.5, 2.5, mastX, baseY + 44, this.hullMaterial);
-    this.addBox(island, 2, 30, 2, ISLAND_X + 30, baseY, this.hullMaterial);
-
-    this.radarBar = this.addBox(
-      island,
-      44,
-      3,
-      6,
-      mastX,
-      baseY + MAST_HEIGHT,
-      this.superstructureMaterial
-    );
-  }
-
-  private buildBeacon(island: THREE.Group, topY: number): void {
-    const position = new THREE.Vector3(ISLAND_X - 6, DECK_TOP_Y + topY, ISLAND_Z);
-
-    const geometry = this.trackGeometry(new THREE.BufferGeometry());
-    geometry.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute([position.x, position.y, position.z], 3)
-    );
-    this.beaconMaterial = this.track(
-      new THREE.PointsMaterial({
-        color: 0xff3524,
-        size: 6,
-        sizeAttenuation: true,
-        transparent: true,
-        depthWrite: false,
-      })
-    );
-    island.add(new THREE.Points(geometry, this.beaconMaterial));
-
-    this.beaconLight = new THREE.PointLight(0xff3524, 0, 220);
-    this.beaconLight.position.copy(position);
-    island.add(this.beaconLight);
-  }
-
-  /** Adds a shadow-casting box whose `bottomY` is measured up from the deck. */
-  private addBox(
-    parent: THREE.Group,
-    width: number,
-    height: number,
-    depth: number,
-    x: number,
-    bottomY: number,
-    material: THREE.Material
-  ): THREE.Mesh {
-    const mesh = new THREE.Mesh(
-      this.trackGeometry(new THREE.BoxBufferGeometry(width, height, depth)),
-      material
-    );
-    mesh.position.set(x, DECK_TOP_Y + bottomY + height / 2, ISLAND_Z);
-    this.enableShadows(mesh);
-    parent.add(mesh);
-    return mesh;
-  }
-
-  private buildEdgeLights(): void {
+  private addEdgeLights(): void {
     const positions: number[] = [];
-    const y = DECK_TOP_Y + 1;
-    const portEdgeZ = DECK_CENTER_Z - DECK_WIDTH / 2 + 6;
-    const starboardEdgeZ = DECK_CENTER_Z + DECK_WIDTH / 2 - 6;
+    const y = DECK_TOP_Y + LIGHT_HEIGHT;
+    const portEdgeZ = DECK_CENTER_Z - DECK_WIDTH / 2 + EDGE_LIGHT_INSET;
+    const starboardEdgeZ = DECK_CENTER_Z + DECK_WIDTH / 2 - EDGE_LIGHT_INSET;
+    const bowX = DECK_LENGTH / 2 - EDGE_LIGHT_INSET;
 
-    for (let x = -DECK_LENGTH / 2 + 30; x <= DECK_LENGTH / 2 - 30; x += 45) {
+    for (let x = -DECK_LENGTH / 2 + EDGE_LIGHT_STERN_INSET; x <= bowX; x += EDGE_LIGHT_SPACING) {
       positions.push(x, y, portEdgeZ);
       positions.push(x, y, starboardEdgeZ);
     }
-    for (let z = portEdgeZ + 4; z <= starboardEdgeZ - 4; z += 16) {
-      positions.push(DECK_LENGTH / 2 - 8, y, z);
+    for (let z = portEdgeZ; z <= starboardEdgeZ; z += EDGE_LIGHT_SPACING / 2) {
+      positions.push(bowX, y, z);
     }
 
     const geometry = this.trackGeometry(new THREE.BufferGeometry());
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    const material = this.track(
-      new THREE.PointsMaterial({
-        color: 0xffe9a8,
-        size: 3.5,
-        sizeAttenuation: true,
-        transparent: true,
-        opacity: 0.95,
-        depthWrite: false,
-      })
+    this.object3d.add(
+      new THREE.Points(
+        geometry,
+        this.track(
+          new THREE.PointsMaterial({
+            color: 0xffe9a8,
+            size: 9,
+            sizeAttenuation: true,
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false,
+          })
+        )
+      )
     );
-    this.object3d.add(new THREE.Points(geometry, material));
   }
 
   /** Centerline strobes: a light wave runs toward the bow, marking the takeoff direction. */
-  private buildCenterlineLights(): void {
+  private addCenterlineLights(): void {
     const positions: number[] = [];
     const colors: number[] = [];
     this.centerlineWavePositions = [];
-    const y = DECK_TOP_Y + 1;
+    const y = DECK_TOP_Y + LIGHT_HEIGHT;
 
     for (
       let x = -DECK_LENGTH / 2 + CENTERLINE_MARGIN;
@@ -300,22 +208,78 @@ export default class Carrier extends GameObject {
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     this.centerlineColors = new THREE.Float32BufferAttribute(colors, 3);
     geometry.setAttribute("color", this.centerlineColors);
-    const material = this.track(
+    this.object3d.add(
+      new THREE.Points(
+        geometry,
+        this.track(
+          new THREE.PointsMaterial({
+            vertexColors: true,
+            size: 12,
+            sizeAttenuation: true,
+            transparent: true,
+            depthWrite: false,
+          })
+        )
+      )
+    );
+  }
+
+  private addBeacon(ship: THREE.Object3D): void {
+    const mast = ship.getObjectByName(MESH.mast);
+    if (!mast) {
+      return;
+    }
+    const bounds = new THREE.Box3().setFromObject(mast);
+    const center = bounds.getCenter(new THREE.Vector3());
+    const position = new THREE.Vector3(center.x, bounds.max.y, center.z);
+
+    const geometry = this.trackGeometry(new THREE.BufferGeometry());
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute([position.x, position.y, position.z], 3)
+    );
+    this.beaconMaterial = this.track(
       new THREE.PointsMaterial({
-        vertexColors: true,
-        size: 5,
+        color: 0xff3524,
+        size: 16,
         sizeAttenuation: true,
         transparent: true,
         depthWrite: false,
       })
     );
-    this.object3d.add(new THREE.Points(geometry, material));
+    this.object3d.add(new THREE.Points(geometry, this.beaconMaterial));
+
+    // short range on purpose: a marker light, not a floodlight over the deck
+    this.beaconLight = new THREE.PointLight(0xff3524, 0, 180);
+    this.beaconLight.position.copy(position);
+    this.object3d.add(this.beaconLight);
   }
 
-  private spinRadar(deltaSeconds: number): void {
-    if (this.radarBar) {
-      this.radarBar.rotation.y += RADAR_SPIN_RADIANS_PER_SECOND * deltaSeconds;
+  /**
+   * Re-parents each radar bar under a group at its own centre so it spins about
+   * the mast rather than the model's shared origin. The pivot stays inside the
+   * bar's original parent, leaving the ship hierarchy self-contained.
+   */
+  private collectRadarPivots(ship: THREE.Object3D): void {
+    for (const name of MESH.radarBars) {
+      const bar = ship.getObjectByName(name);
+      if (!bar || !bar.parent) {
+        continue;
+      }
+      const worldCentre = new THREE.Box3().setFromObject(bar).getCenter(new THREE.Vector3());
+      const pivot = new THREE.Group();
+      bar.parent.add(pivot);
+      pivot.position.copy(bar.parent.worldToLocal(worldCentre));
+      pivot.attach(bar);
+      this.radarPivots.push(pivot);
     }
+  }
+
+  private spinRadars(deltaSeconds: number): void {
+    const step = RADAR_SPIN_RADIANS_PER_SECOND * deltaSeconds;
+    this.radarPivots.forEach((pivot) => {
+      pivot.rotation.y += step;
+    });
   }
 
   private blinkBeacon(deltaSeconds: number): void {
@@ -325,12 +289,13 @@ export default class Carrier extends GameObject {
       this.beaconMaterial.opacity = lit ? 1 : 0.12;
     }
     if (this.beaconLight) {
-      this.beaconLight.intensity = lit ? 1.4 : 0;
+      this.beaconLight.intensity = lit ? 1.2 : 0;
     }
   }
 
   private advanceCenterlineWave(deltaSeconds: number): void {
-    if (!this.centerlineColors) {
+    const colors = this.centerlineColors;
+    if (!colors) {
       return;
     }
     const runLength = DECK_LENGTH - CENTERLINE_MARGIN * 2;
@@ -345,8 +310,8 @@ export default class Carrier extends GameObject {
         distanceBehindWave < CHASE_TAIL_LENGTH
           ? Math.max(LIGHT_IDLE_BRIGHTNESS, 1 - distanceBehindWave / CHASE_TAIL_LENGTH)
           : LIGHT_IDLE_BRIGHTNESS;
-      this.centerlineColors?.setXYZ(index, brightness, brightness * 0.85, brightness * 0.45);
+      colors.setXYZ(index, brightness, brightness * 0.85, brightness * 0.45);
     });
-    this.centerlineColors.needsUpdate = true;
+    colors.needsUpdate = true;
   }
 }
