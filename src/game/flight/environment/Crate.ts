@@ -16,7 +16,7 @@ export default class Crate extends GameObject {
   public init(): void {
     const mesh = new THREE.Mesh(
       this.trackGeometry(
-        new THREE.BoxBufferGeometry(this.edgeLength, this.edgeLength, this.edgeLength)
+        new THREE.BoxGeometry(this.edgeLength, this.edgeLength, this.edgeLength)
       ),
       this.track(new THREE.MeshPhongMaterial({ color: Math.random() * 0xffffff }))
     );

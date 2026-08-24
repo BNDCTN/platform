@@ -25,7 +25,7 @@ export default class WindTurbine extends GameObject {
     const bladeMaterial = this.track(new THREE.MeshPhongMaterial({ color: 0xe8e8e8 }));
 
     const tower = new THREE.Mesh(
-      this.trackGeometry(new THREE.CylinderBufferGeometry(2.2, 3.7, TOWER_HEIGHT, 12)),
+      this.trackGeometry(new THREE.CylinderGeometry(2.2, 3.7, TOWER_HEIGHT, 12)),
       towerMaterial
     );
     tower.position.y = TOWER_HEIGHT / 2;
@@ -33,7 +33,7 @@ export default class WindTurbine extends GameObject {
     this.object3d.add(tower);
 
     const nacelle = new THREE.Mesh(
-      this.trackGeometry(new THREE.BoxBufferGeometry(7.5, 7.5, 15)),
+      this.trackGeometry(new THREE.BoxGeometry(7.5, 7.5, 15)),
       towerMaterial
     );
     nacelle.position.set(0, TOWER_HEIGHT, 0);
@@ -43,7 +43,7 @@ export default class WindTurbine extends GameObject {
     this.rotor = new THREE.Group();
     this.rotor.position.set(0, TOWER_HEIGHT, NACELLE_OFFSET_Z);
     const hub = new THREE.Mesh(
-      this.trackGeometry(new THREE.SphereBufferGeometry(3, 12, 12)),
+      this.trackGeometry(new THREE.SphereGeometry(3, 12, 12)),
       bladeMaterial
     );
     this.enableShadows(hub);
@@ -53,7 +53,7 @@ export default class WindTurbine extends GameObject {
       const bladePivot = new THREE.Group();
       bladePivot.rotation.z = (i * 2 * Math.PI) / BLADE_COUNT;
       const blade = new THREE.Mesh(
-        this.trackGeometry(new THREE.BoxBufferGeometry(2.2, BLADE_LENGTH, 1.1)),
+        this.trackGeometry(new THREE.BoxGeometry(2.2, BLADE_LENGTH, 1.1)),
         bladeMaterial
       );
       blade.position.y = BLADE_LENGTH / 2 + 2.2;

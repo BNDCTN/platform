@@ -2,6 +2,10 @@ import * as THREE from "three";
 import GameObject from "@/core/GameObject";
 
 const SUN_DISTANCE = 560;
+// three drops the legacy PI light multiplier since r155, so intensities are
+// stated in the physical units the renderer now expects
+const SKY_FILL_INTENSITY = 4.3;
+const SUN_INTENSITY = 6.2;
 // wide enough to cover the whole 333 m ship, not just the plane
 const SHADOW_AREA = 243;
 
@@ -14,9 +18,9 @@ export default class Lights extends GameObject {
 
   public init(): void {
     // strong enough that shadowed faces stay readable, not black
-    const hemisphere = new THREE.HemisphereLight(0xcfe0ff, 0x2e3d34, 0.85);
+    const hemisphere = new THREE.HemisphereLight(0xcfe0ff, 0x2e3d34, SKY_FILL_INTENSITY);
 
-    this.sun = new THREE.DirectionalLight(0xfff1dc, 1.25);
+    this.sun = new THREE.DirectionalLight(0xfff1dc, SUN_INTENSITY);
     this.sun.position.copy(this.sunDirection).multiplyScalar(SUN_DISTANCE);
     this.sun.castShadow = true;
     this.sun.shadow.mapSize.width = 4096;
@@ -36,10 +40,7 @@ export default class Lights extends GameObject {
 
   public dispose(): void {
     // the shadow map is a GPU render target that outlives the light otherwise
-    // (r121 types it as the dispose-less RenderTarget base, hence the cast)
-    if (this.sun) {
-      (this.sun.shadow.map as THREE.WebGLRenderTarget | null)?.dispose();
-    }
+    this.sun?.shadow.map?.dispose();
     super.dispose();
   }
 }
