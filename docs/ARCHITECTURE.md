@@ -2,6 +2,10 @@
 
 Three.js + ammo.js sandbox → reusable OOP mini game framework (flight sim now, shooter and other small games later).
 
+> This document is the *why*: the analysis, the target shape and the plan.
+> For *how* to work with the result - what runs when, and the recipe for adding a
+> component - see [ENGINE_GUIDE.md](ENGINE_GUIDE.md).
+
 > **Status (2026-08-24): Phases 0–4 are complete; Phase 5 has its engine half.** The layout in §2 is the live code; §1 describes the pre-refactor state, which now survives only in git history. Verified in-browser: the F16 takes off from the carrier deck, climbs under stick input, the chase camera follows, respawn and the camera contexts behave, ~60 FPS. Rotation speed is not measured but calibrated - `FlightModel` derives its lift slope so the aircraft leaves the ground at the published 69 m/s.
 >
 > Phase 5 still owes `Health` and the actual `game/shooter/`; everything the shooter needs underneath it exists - collision and separation events, trigger volumes, entity lifetimes and `EntityPool`. Of Phase 6, three.js is current (0.185) on TypeScript 5; Vite and Rapier remain untaken. The world is SI throughout: one unit is one metre, mass is kilograms, force is newtons.

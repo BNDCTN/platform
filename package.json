@@ -10,7 +10,8 @@
     "start-dev": "webpack serve --hot --mode development",
     "start": "webpack serve",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src --ext .ts"
+    "lint": "eslint src --ext .ts",
+    "docs:check": "node scripts/check-docs.mjs"
   },
   "devDependencies": {
     "@types/dat.gui": "^0.7.10",
