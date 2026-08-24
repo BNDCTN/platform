@@ -10,6 +10,7 @@ import RenderSystem from "./systems/RenderSystem";
 import CameraSystem from "./systems/CameraSystem";
 import InputSystem from "./systems/InputSystem";
 import AssetSystem from "./systems/AssetSystem";
+import AudioSystem from "./systems/AudioSystem";
 
 export default class Engine implements EngineContext {
   public readonly events = new EventBus<EngineEvents>();
@@ -20,6 +21,7 @@ export default class Engine implements EngineContext {
   public readonly physics = new PhysicsSystem(this.events);
   public readonly cameras = new CameraSystem();
   public readonly renderer = new RenderSystem();
+  public readonly audio = new AudioSystem();
 
   public onFrameStart?: () => void;
   public onFrameEnd?: () => void;
@@ -30,6 +32,7 @@ export default class Engine implements EngineContext {
     this.physics,
     this.cameras,
     this.renderer,
+    this.audio,
   ];
 
   private game?: Game;
@@ -81,8 +84,9 @@ export default class Engine implements EngineContext {
     this.world.update(deltaSeconds);
     this.game?.update?.(deltaSeconds, this);
     this.cameras.update(deltaSeconds);
+    this.audio.update(deltaSeconds);
     this.renderer.render(this.world.scene, this.cameras.camera);
-    this.input.clearMouseDeltas();
+    this.input.endFrame();
 
     this.onFrameEnd?.();
     this.frameHandle = requestAnimationFrame(this.frame);

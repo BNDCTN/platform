@@ -140,7 +140,7 @@ src/
 - Then: `game/shooter/` as the second consumer proving the engine is reusable.
 
 ### Optional Phase 6 — Modernization
-- Upgrade three.js to a current release (breaking changes in Water/loaders/color management — do as an isolated PR); consider Vite instead of webpack; consider Rapier as a future physics alternative (typed, maintained, WASM) behind the PhysicsSystem interface.
+- Consider Vite instead of webpack; consider Rapier as a future physics alternative (typed, maintained, WASM) behind the PhysicsSystem interface.
 
 ---
 

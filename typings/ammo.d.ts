@@ -32,6 +32,7 @@ declare module "ammo.js" {
 
     class btMotionState {
       getWorldTransform(out: btTransform): void;
+      setWorldTransform(transform: btTransform): void;
     }
 
     class btDefaultMotionState extends btMotionState {
@@ -64,6 +65,8 @@ declare module "ammo.js" {
     class btCollisionObject {
       /** Raw emscripten heap pointer — stable identity for a body across wrapper instances. */
       ptr: number;
+      getWorldTransform(): btTransform;
+      setWorldTransform(transform: btTransform): void;
       setActivationState(state: number): void;
       setFriction(friction: number): void;
       setRestitution(restitution: number): void;
