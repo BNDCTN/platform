@@ -64,7 +64,7 @@ export default class Carrier extends GameObject {
   }
 
   public async init(): Promise<void> {
-    const ship = await this.assets.loadModel(carrierModelUrl);
+    const ship = await this.assets.instantiateModel(carrierModelUrl);
     this.paint(ship);
     ship.rotation.y = -Math.PI / 2;
     ship.scale.setScalar(CARRIER_SCALE);

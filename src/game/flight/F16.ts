@@ -3,7 +3,7 @@ import GameObject from "@/core/GameObject";
 import f16ModelUrl from "@/assets/models/unwrapF16_details.fbx";
 import FlightModel from "./FlightModel";
 import JetEngineSound from "./JetEngineSound";
-import { F16_MASS, F16_SPAWN } from "./constants";
+import { F16_MASS, F16_SPAWN, FLIGHT_CONTEXT } from "./constants";
 import type PhysicsSystem from "@/core/systems/PhysicsSystem";
 import type AssetSystem from "@/core/systems/AssetSystem";
 import type InputSystem from "@/core/systems/InputSystem";
@@ -56,12 +56,6 @@ interface Exhaust {
 
 export default class F16 extends GameObject {
   public readonly flightModel = new FlightModel();
-  /**
-   * False while the spectator camera owns the shared WASD keys: the stick and
-   * throttle stop responding, but the engine holds its current setting.
-   */
-  public controlsEnabled = true;
-
   private body?: PhysicsBody;
   private exhaust?: Exhaust;
   private engineSound?: JetEngineSound;
@@ -84,7 +78,7 @@ export default class F16 extends GameObject {
   }
 
   public async init(): Promise<void> {
-    const model = await this.assets.loadModel(f16ModelUrl);
+    const model = await this.assets.instantiateModel(f16ModelUrl);
     // raw FBX is 1612 units nose to tail; a real F-16C is 15.06 m
     model.scale.setScalar(15.06 / 1612.4);
     // align the FUSELAGE axis with the entity origin so the chase camera sits
@@ -160,7 +154,9 @@ export default class F16 extends GameObject {
     if (!this.body) {
       return;
     }
-    if (!this.controlsEnabled) {
+    // nobody at the controls: neutral stick, and the engine holds its setting
+    // rather than spooling down, so the plane keeps flying while you watch it
+    if (!this.input.hasContext(FLIGHT_CONTEXT)) {
       this.flightModel.applyForcesForFixedStep(this.body, NEUTRAL_CONTROLS);
       return;
     }

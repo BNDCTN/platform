@@ -7,6 +7,9 @@ const scratchVec = new Ammo.btVector3(0, 0, 0);
 
 /** Opaque handle to a rigid body - game code talks THREE vectors, raw Ammo stays internal. */
 export default class PhysicsBody {
+  /** False while parked out of the dynamics world. @internal owned by PhysicsSystem */
+  public enabled = true;
+
   constructor(
     /** Stable small id, used for numeric contact-pair keys. */
     public readonly id: number,

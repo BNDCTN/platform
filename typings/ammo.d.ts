@@ -67,6 +67,8 @@ declare module "ammo.js" {
       ptr: number;
       getWorldTransform(): btTransform;
       setWorldTransform(transform: btTransform): void;
+      getCollisionFlags(): number;
+      setCollisionFlags(flags: number): void;
       setActivationState(state: number): void;
       setFriction(friction: number): void;
       setRestitution(restitution: number): void;

@@ -2,11 +2,16 @@
 
 Three.js + ammo.js sandbox → reusable OOP mini game framework (flight sim now, shooter and other small games later).
 
-> **Status (2026-08-22): Phases 0–5 are implemented.** The layout in §2 is the live code; §1 describes the pre-refactor state (preserved in `_legacy/`). Verified in-browser: the F16 takes off at ~112 speed, climbs under stick input, chase camera follows, 60 FPS. Remaining: Phase 6 (three.js upgrade / Vite / Rapier) and the actual `game/shooter/`. The webpack stack was already bumped to current v5 (old webpack 5.2 could not run on modern Node).
+> **Status (2026-08-24): Phases 0–4 are complete; Phase 5 has its engine half.** The layout in §2 is the live code; §1 describes the pre-refactor state, which now survives only in git history. Verified in-browser: the F16 takes off from the carrier deck, climbs under stick input, the chase camera follows, respawn and the camera contexts behave, ~60 FPS. Rotation speed is not measured but calibrated - `FlightModel` derives its lift slope so the aircraft leaves the ground at the published 69 m/s.
+>
+> Phase 5 still owes `Health` and the actual `game/shooter/`; everything the shooter needs underneath it exists - collision and separation events, trigger volumes, entity lifetimes and `EntityPool`. Of Phase 6, three.js is current (0.185) on TypeScript 5; Vite and Rapier remain untaken. The world is SI throughout: one unit is one metre, mass is kilograms, force is newtons.
 
 ---
 
-## 1. Current state (as of develop/flight)
+## 1. The state this plan started from (pre-refactor, kept for context)
+
+> None of the code below still exists; it survives in git history before `d02419e`.
+> Everything in this section is the diagnosis that motivated §2 and §3.
 
 ### Structure
 
@@ -65,74 +70,89 @@ Three layers with a strict dependency direction — **game → engine → librar
 
 ```
 src/
+├─ index.ts                   # picks a Game, hands it to Engine
 ├─ core/                      # ENGINE (game-agnostic, reusable)
 │  ├─ Engine.ts               # composition root; owns systems + world; runs the loop
+│  ├─ EngineContext.ts        # the narrow interface a Game is handed
+│  ├─ Game.ts                 # load / update / dispose contract
 │  ├─ Time.ts                 # real delta, elapsed, fixed-step accumulator
-│  ├─ EventBus.ts             # typed pub/sub (replaces wildemitter wrapper)
-│  ├─ GameObject.ts           # abstract entity: init/update/fixedUpdate/dispose
-│  ├─ World.ts                # entity registry: spawn(), destroy(), update fan-out
+│  ├─ EventBus.ts             # typed pub/sub, per-instance
+│  ├─ events.ts               # the engine event map
+│  ├─ GameObject.ts           # abstract entity: lifecycle + resource tracking
+│  ├─ World.ts                # entity registry: spawn/sleep/wake/destroy, lifetimes
+│  ├─ EntityPool.ts           # parks spent entities so firing one allocates nothing
 │  └─ systems/
 │     ├─ System.ts            # abstract lifecycle (initialize/update/dispose)
-│     ├─ RenderSystem.ts      # renderer, resize, render(scene, activeCamera)
-│     ├─ PhysicsSystem.ts     # Ammo world, body factory, fixed-step, transform sync,
-│     │                       #   collision-event dispatch, Ammo memory discipline
-│     ├─ InputSystem.ts       # single listener set; key/mouse state + action mapping
-│     ├─ AssetSystem.ts       # cached async loaders: FBX, texture, HDR
-│     └─ CameraSystem.ts      # camera rigs: FreeFlyRig, ChaseRig, OrbitRig
+│     ├─ RenderSystem.ts      # renderer, resize, tone mapping, render(scene, camera)
+│     ├─ PhysicsSystem.ts     # Ammo world, body factory, fixed step, transform sync,
+│     │                       #   collision/separation dispatch, triggers, reset, park
+│     ├─ PhysicsBody.ts       # opaque handle; raw Ammo never leaves the system
+│     ├─ shapes.ts            # box / compound / convex-hull builders
+│     ├─ InputSystem.ts       # single listener set; actions resolved through contexts
+│     ├─ AssetSystem.ts       # cached async loaders: FBX, texture, HDR; model instancing
+│     ├─ AudioSystem.ts       # Web Audio root; resumes past the autoplay block
+│     ├─ CameraSystem.ts      # one camera, swappable rigs, clip planes
+│     └─ rigs/                # CameraRig contract + ChaseRig, FreeFlyRig
 ├─ game/                      # GAMES (engine consumers)
 │  ├─ flight/
-│  │  ├─ FlightGame.ts        # scene composition: environment + player + camera rig
+│  │  ├─ FlightGame.ts        # scene composition: environment + player + camera + HUD
 │  │  ├─ F16.ts               # GameObject: model + ONE rigid body + FlightModel
 │  │  ├─ FlightModel.ts       # thrust/lift/drag/control torques (pure logic, testable)
-│  │  └─ environment/         # Platform, WaterSurface, Sky, Mountains, Fan — one file each
+│  │  ├─ JetEngineSound.ts    # synthesised engine: spool note, roar, hiss, airframe rush
+│  │  ├─ Contrails.ts         # wingtip vapour; one ContrailRibbon per origin
+│  │  ├─ constants.ts         # input contexts, spawn point, gravity, crate wall
+│  │  ├─ deckLayout.ts        # carrier geometry measured off the FBX
+│  │  ├─ units.ts             # SI helpers
+│  │  ├─ environment/         # Carrier, WaterSurface, Sky, Lights, WindTurbine, Crate
+│  │  └─ ui/FlightHud.ts      # game-specific HUD
 │  └─ shooter/                # (future) reuses core/ wholesale
-├─ ui/                        # HUD, dat.GUI panels, sight overlay
-└─ index.ts                   # picks a Game, hands it to Engine
+└─ ui/                        # reusable presentation only: DomHost, VerticalTape
 ```
 
 ### Key design decisions
 
-- **Systems get explicit dependencies, not `Program`.** Constructor injection (e.g. `RenderSystem(canvasHost)`, `new F16(assets, physics)`) or a narrow `EngineContext { physics, assets, input, events, world }` interface. Nothing reaches through a god object; init order is explicit in `Engine`.
+- **Systems get explicit dependencies, not `Program`.** Constructor injection (e.g. `new F16(physics, assets, input, audio)`) or the narrow `EngineContext { world, time, events, physics, assets, input, cameras, renderer, audio }` interface. Nothing reaches through a god object; init order is explicit in `Engine`.
 - **GameObject owns its parts.** An entity creates/loads its `THREE.Object3D`, requests its rigid body from `PhysicsSystem` (which returns a handle and keeps the sync link), and implements `update(dt)` / `fixedUpdate(dt)`. `World` fans lifecycle out; systems never know concrete entity types.
-- **Two-rate loop.** `Engine` computes real `dt`, clamps it (e.g. ≤ 100 ms), accumulates into fixed 1/60 steps for `physicsSystem` + `fixedUpdate`, then runs variable-rate `update(dt)` and renders. Deterministic physics, refresh-rate independent.
-- **Typed events.** `EventBus` with an event-map interface (`interface Events { collision: CollisionEvent; entitySpawned: GameObject; … }`) — per-instance, no global emitter, correct `off()`.
-- **Collision events** are first-class: `PhysicsSystem` walks contact manifolds each fixed step and emits `collision` with the two entities involved. This is the hook the shooter needs (projectile hits) and costs little now.
-- **One body per entity.** The F16 gets a single `btCompoundShape` (or a simple convex hull / box approximation — for gameplay a coarse shape is better than per-mesh triangle shapes). Flight = forces/torques on that body: thrust along forward, lift ∝ speed², drag, torques from control input.
-- **Ammo hygiene.** Reusable scratch `btVector3`/`btTransform` in PhysicsSystem; every `create*` documents ownership; `dispose()` actually destroys bodies/shapes; use `ammojs-typed` (or minimal hand-written `.d.ts`) to eliminate `any`.
-- **Input as actions.** `InputSystem` tracks raw state and exposes named actions (`pitchUp`, `throttle`, `fire`) bound to keys/mouse — games rebind without touching entities; rigs and entities poll actions, they don't add listeners.
+- **Two-rate loop.** `Engine` computes real `dt`, clamps it at 100 ms, accumulates into fixed 1/60 steps for `physicsSystem` + `fixedUpdate`, then runs variable-rate `update(dt)` and renders. Deterministic physics, refresh-rate independent.
+- **Typed events.** `EventBus` over an event map (`{ collision: CollisionEvent; separation: CollisionEvent }`) — per-instance, no global emitter, correct `off()`.
+- **Contact events** are first-class: `PhysicsSystem` walks contact manifolds each fixed step and emits `collision` when a pair starts touching and `separation` when it stops, carrying the two bodies and their `entity` back-references. This is the hook the shooter needs (projectile hits) and the one a trigger volume reports through.
+- **One body per entity.** The F16 gets a single convex hull (a coarse shape beats per-mesh triangle shapes for gameplay; the carrier uses a compound of boxes). Flight = forces/torques on that body: thrust along forward, lift proportional to forward airspeed squared **and** to the sine of the angle of attack, parasitic plus induced drag, torques from control input scaled by dynamic pressure. Load factor is therefore a consequence of how the aircraft is flown, not of a key being held.
+- **Ammo hygiene.** Reusable scratch `btVector3`/`btTransform` in PhysicsSystem; every `create*` documents ownership; `dispose()` actually destroys bodies/shapes; the used subset of the Ammo API is typed by hand in `typings/ammo.d.ts`, so no `any` leaks out.
+- **Input as actions, grouped into contexts.** `InputSystem` tracks raw state and exposes named actions (`pitchUp`, `throttle`, `fire`); bindings live in named contexts and only the active ones answer, so flying and spectating can claim the same WASD keys without a flag arbitrating between them. Rigs and entities poll actions, they don't add listeners.
+- **Triggers and lifetimes.** A body may be declared a trigger: overlaps are reported through `collision`/`separation`, nothing is pushed. `World` can expire an entity after a set time, and `EntityPool` redirects that expiry into itself so projectiles are recycled rather than rebuilt.
 
 ---
 
 ## 3. Improvement plan (phased, each phase leaves the app running)
 
-### Phase 0 — Housekeeping (small, do first)
+### Phase 0 — Housekeeping ✅
 - Remove react / react-dom / react-hot-loader / @hot-loader, `@types/react*`, `@babel/preset-react`; drop `jsx` from tsconfig.
 - Replace tslint with ESLint (+ @typescript-eslint, prettier).
 - Install `stats.js` from npm instead of CDN injection; delete `includeScript`.
 - Delete commented-out code (CameraController shell, F16 dead listeners), stray `console.error`.
 - Fix gravity: use a named constant (`GRAVITY = -9.81 * SCALE`), delete or use `consts.g`.
 
-### Phase 1 — Correct game loop & time
+### Phase 1 — Correct game loop & time ✅
 - Add `core/Time.ts`; `Program.animate` computes real clamped `dt`.
 - Fixed-timestep accumulator for physics: `stepSimulation(fixedDt, maxSubSteps, fixedDt)`; pass `dt` to everything else (water, mixer via shared time — remove SceneController's private Clock).
 
-### Phase 2 — Decouple: controllers → systems
+### Phase 2 — Decouple: controllers → systems ✅
 - Introduce `System` base and `EngineContext`; convert each controller, removing every `program.controllers.…` reach-through.
 - Replace EventEmitter with typed per-instance `EventBus`; fix `off`.
 - Rename `Program` → `Engine`; `ViewManager` shrinks to DOM host glue.
 
-### Phase 3 — Entity layer
+### Phase 3 — Entity layer ✅
 - Add `GameObject` + `World`; add `AssetSystem` (cached, promise-based) and `InputSystem` (action mapping).
 - Migrate SceneController content into `game/flight/environment/` entities (Platform, WaterSurface, Sky, Mountains, Fan, demo cubes). SceneController dissolves; `FlightGame` composes the scene.
 - Type the Ammo layer (`ammojs-typed` or local typings); implement real `dispose()` chain.
 
-### Phase 4 — Make the plane fly ✈ (the payoff)
+### Phase 4 — Make the plane fly ✈ ✅
 - F16 becomes a `GameObject` with **one** rigid body (compound/convex shape), `DISABLE_DEACTIVATION`, sensible mass.
 - `FlightModel.fixedUpdate`: throttle → thrust, speed² lift, drag, angular damping; input actions → pitch/roll/yaw torques. Start arcade-simple, tune with dat.GUI sliders.
 - `ChaseRig` in CameraSystem: camera follows behind/above the plane with smoothing (replaces parenting the camera into the model group).
 - Collision events wired (crash into platform/water → event).
 
-### Phase 5 — Game framework polish (shooter-ready)
+### Phase 5 — Game framework polish (shooter-ready) — engine half done
 - `Game` interface (`load/start/update/dispose`) + scene switching in Engine.
 - Projectile support: entity pooling in `World`, spawn/despawn without allocation spikes, TTL.
 - Hit detection via collision events + `userData.entity` back-references; simple `Health` mixin/component.
@@ -140,17 +160,20 @@ src/
 - Then: `game/shooter/` as the second consumer proving the engine is reusable.
 
 ### Optional Phase 6 — Modernization
+- three.js is current (0.185, TypeScript 5) as of 2026-08-23.
 - Consider Vite instead of webpack; consider Rapier as a future physics alternative (typed, maintained, WASM) behind the PhysicsSystem interface.
 
 ---
 
 ## 4. Rules for extension (enforced conventions)
 
+> `CLAUDE.md` carries the full, current list and wins on any disagreement; these are the architectural subset.
+
 1. Dependency direction: `game/*` may import `core/*`; `core/*` never imports `game/*`.
 2. No god-object access: a class receives what it needs via constructor/context — never a global `program`/`engine` reach-through.
 3. One entity = one file = one class extending `GameObject`; one rigid body per entity, created through `PhysicsSystem`.
 4. All per-frame logic receives `dt` (seconds). Never read clocks or hardcode `1/60` inside entities. Physics-affecting logic goes in `fixedUpdate`.
-5. All input goes through `InputSystem` actions — no `addEventListener` outside `InputSystem`/`ViewManager`.
+5. All input goes through `InputSystem` actions, grouped into contexts — no `addEventListener` outside `InputSystem`/`DomHost`.
 6. Everything created must be disposable: implement `dispose()` (Three geometries/materials, Ammo bodies/shapes, listeners) and call it from the owner.
 7. No `any` for new code; Ammo interactions stay inside `PhysicsSystem` — entities hold opaque handles.
 8. Cross-cutting notifications use the typed `EventBus`; direct calls for owner→owned, events for everything else.
