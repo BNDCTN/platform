@@ -8,6 +8,7 @@ A TypeScript playground evolving into a small reusable OOP game engine. Current 
 - `npm run build-dev` / `npm run build-prod` — bundle to `dist/`
 - `npm run typecheck` — `tsc --noEmit`
 - `npm run lint` — ESLint over `src/`
+- `npm run docs:check` — fails when `src/core/` grew a file or an event the docs never mention.
 - No tests yet.
 
 ## Architecture
@@ -34,8 +35,9 @@ The pre-refactor code (src/controllers, program.ts, …) lives only in git histo
 10. **Assets**: models/textures live in `src/assets/` and are imported as URLs (`import f16ModelUrl from "@/assets/models/....fbx"`) — webpack asset/resource emits them content-hashed, a missing file fails the build, unimported files don't ship. Never reference an asset by a hardcoded URL string; `public/` holds only index.html and css. Exception to plan for: a model that loads companion files by relative path (external textures next to an FBX/GLTF) can't be hashed — such packages would go back to `public/` verbatim.
 
 11. **Self-documenting code**: prefer a precise name over a comment. Comment only what the code cannot say - a non-obvious constraint, where a measured constant came from, a workaround and why it exists. No comments restating the code, no class-level JSDoc that repeats the class name.
-12. **Methods do one thing**: keep them readable at a glance; split into `buildX`/`paintX`/`spawnX` helpers rather than growing one long `init`/`load`. Prefer declarative form - a typed config table iterated once over repeated `.add()` calls, `map`/`filter` over hand-rolled index loops.
-13. **No magic numbers**: name every constant and state it in SI - metres, seconds, kilograms, newtons, degrees for angles. Physical behaviour should be derived from published figures (see `REAL_F16` in `FlightModel`) rather than tuned by hand wherever a real figure exists.
+12. **Docs track the engine**: adding, renaming or repurposing anything in `src/core/` means updating [docs/ENGINE_GUIDE.md](docs/ENGINE_GUIDE.md) — what it is and how to use it — and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) if it changes a design decision. `npm run docs:check` catches a name the docs never mention; it cannot catch a description that quietly went stale, so fix the sentence too.
+13. **Methods do one thing**: keep them readable at a glance; split into `buildX`/`paintX`/`spawnX` helpers rather than growing one long `init`/`load`. Prefer declarative form - a typed config table iterated once over repeated `.add()` calls, `map`/`filter` over hand-rolled index loops.
+14. **No magic numbers**: name every constant and state it in SI - metres, seconds, kilograms, newtons, degrees for angles. Physical behaviour should be derived from published figures (see `REAL_F16` in `FlightModel`) rather than tuned by hand wherever a real figure exists.
 
 ## Known gotchas
 
@@ -53,3 +55,5 @@ The pre-refactor code (src/controllers, program.ts, …) lives only in git histo
 - Light intensities are in physical units: three dropped the legacy PI multiplier in r155, so a value carried over from an older release renders about three times too dark. `PointLight` also decays with the inverse square of distance now, which makes it a tight hotspot rather than a wide fill.
 - Colour management is on since r152: a canvas or image texture used as a colour `map` must set `colorSpace = THREE.SRGBColorSpace`, while alpha and normal maps stay linear.
 - `tsconfig.json` has `"types": []` because ammo.js drags in an ancient broken `@types/node` — don't remove it or ts-loader fails on `ffi.d.ts`.
+- The target is ES2022, which silently turns on `useDefineForClassFields`: a declared-but-uninitialised field is *defined* as undefined rather than left alone, so a subclass field can no longer shadow something a base constructor set. Field initialisers still run in declaration order, and parameter properties are still assigned before the constructor body.
+- ts-loader reads `tsconfig.json` once at startup, so a running dev server keeps compiling against the old config and reports errors that no longer exist. Restart it after touching tsconfig.
