@@ -4,7 +4,7 @@ import System from "./System";
 import PhysicsBody from "./PhysicsBody";
 import { BuiltShape, buildBoxShape, buildCompoundBoxShape, buildConvexHullShape } from "./shapes";
 import EventBus from "@/core/EventBus";
-import type { EngineEvents } from "@/core/events";
+import type { CollisionEvent, EngineEvents } from "@/core/events";
 import type GameObject from "@/core/GameObject";
 
 /** An activation state. Shares its value with the flag below by coincidence, not by meaning. */
@@ -13,6 +13,10 @@ const DISABLE_DEACTIVATION = 4;
 const NO_CONTACT_RESPONSE = 4;
 /** Numeric contact-pair key base; supports up to this many bodies. */
 const PAIR_KEY_BASE = 100000;
+
+function pairKeyOf(a: PhysicsBody, b: PhysicsBody): number {
+  return a.id < b.id ? a.id * PAIR_KEY_BASE + b.id : b.id * PAIR_KEY_BASE + a.id;
+}
 
 export interface BodyOptions {
   /** 0 (default) = static body. */
@@ -23,6 +27,11 @@ export interface BodyOptions {
   angularDamping?: number;
   /** Keeps the body always simulated - for player vehicles that apply forces while at rest. */
   neverSleep?: boolean;
+  /**
+   * Stops the body turning at all, whatever hits it - for a character on foot,
+   * which must stay upright and takes its facing from the camera, not from physics.
+   */
+  lockRotation?: boolean;
   /**
    * Sweeps the body between steps so it cannot pass through thin geometry.
    * Needed once a body can travel more than its own size in one fixed step.
@@ -66,6 +75,12 @@ export default class PhysicsSystem extends System {
   // two persistent sets swapped each step so contact tracking allocates nothing per frame
   private touchingPairs = new Set<number>();
   private previousTouchingPairs = new Set<number>();
+  /**
+   * Collisions wait here until the walk over Bullet's contact manifolds is done.
+   * A handler that parks or removes a body makes Bullet drop its manifolds and
+   * move the last ones into their places, so emitting mid-walk skips contacts.
+   */
+  private readonly collisionsToDeliver: CollisionEvent[] = [];
   private nextBodyId = 1;
 
   constructor(private readonly events: EventBus<EngineEvents>) {
@@ -251,6 +266,7 @@ export default class PhysicsSystem extends System {
       linearDamping = 0,
       angularDamping = 0,
       neverSleep = false,
+      lockRotation = false,
       continuousCollision,
       trigger = false,
     } = options;
@@ -260,6 +276,10 @@ export default class PhysicsSystem extends System {
     }
     if (mass > 0 && neverSleep) {
       native.setActivationState(DISABLE_DEACTIVATION);
+    }
+    if (lockRotation) {
+      this.scratchVector.setValue(0, 0, 0);
+      native.setAngularFactor(this.scratchVector);
     }
     if (friction !== undefined) {
       native.setFriction(friction);
@@ -291,7 +311,19 @@ export default class PhysicsSystem extends System {
     const current = this.previousTouchingPairs;
     current.clear();
 
-    for (let i = 0; i < this.dispatcher.getNumManifolds(); i++) {
+    this.queuePairsThatBeganTouching(current);
+    this.deliverQueuedCollisions(current);
+    this.emitSeparations(current);
+    this.previousTouchingPairs = this.touchingPairs;
+    this.touchingPairs = current;
+  }
+
+  private queuePairsThatBeganTouching(current: Set<number>): void {
+    // emptied here too: a handler that threw last step left its queue behind
+    this.collisionsToDeliver.length = 0;
+
+    const manifoldCount = this.dispatcher.getNumManifolds();
+    for (let i = 0; i < manifoldCount; i++) {
       const manifold = this.dispatcher.getManifoldByIndexInternal(i);
       if (manifold.getNumContacts() === 0) {
         continue;
@@ -301,16 +333,33 @@ export default class PhysicsSystem extends System {
       if (!a || !b) {
         continue;
       }
-      const key = a.id < b.id ? a.id * PAIR_KEY_BASE + b.id : b.id * PAIR_KEY_BASE + a.id;
+      const key = pairKeyOf(a, b);
+      // Bullet may hold several manifolds for one pair
+      if (current.has(key)) {
+        continue;
+      }
       current.add(key);
       if (!this.touchingPairs.has(key)) {
-        this.events.emit("collision", { a, b });
+        this.collisionsToDeliver.push({ a, b });
       }
     }
+  }
 
-    this.emitSeparations(current);
-    this.previousTouchingPairs = this.touchingPairs;
-    this.touchingPairs = current;
+  private deliverQueuedCollisions(current: Set<number>): void {
+    for (const collision of this.collisionsToDeliver) {
+      if (this.isSimulated(collision.a) && this.isSimulated(collision.b)) {
+        this.events.emit("collision", collision);
+      } else {
+        // an earlier handler this step parked or removed one of them: nobody
+        // hears of this contact, so nobody is owed its separation either
+        current.delete(pairKeyOf(collision.a, collision.b));
+      }
+    }
+    this.collisionsToDeliver.length = 0;
+  }
+
+  private isSimulated(body: PhysicsBody): boolean {
+    return body.enabled && this.bodiesById.get(body.id) === body;
   }
 
   /** Whatever was touching last step and is not in `current` has come apart. */

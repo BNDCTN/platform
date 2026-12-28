@@ -36,6 +36,13 @@ export default class PhysicsBody {
     this.native.applyTorque(scratchVec);
   }
 
+  /** Sets velocity outright, for launching something rather than pushing it. */
+  public setLinearVelocity(velocity: THREE.Vector3): void {
+    scratchVec.setValue(velocity.x, velocity.y, velocity.z);
+    this.native.setLinearVelocity(scratchVec);
+    this.native.activate();
+  }
+
   public getLinearVelocity(target: THREE.Vector3): THREE.Vector3 {
     const velocity = this.native.getLinearVelocity();
     return target.set(velocity.x(), velocity.y(), velocity.z());
