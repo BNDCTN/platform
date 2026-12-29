@@ -2,12 +2,14 @@ import * as THREE from "three";
 import GameObject from "@/core/GameObject";
 import type PhysicsSystem from "@/core/systems/PhysicsSystem";
 
-const TOWER_HEIGHT = 120;
-const BLADE_LENGTH = 48;
+// offshore turbines at true scale: a 90 m tower with a 76 m rotor
+const TOWER_HEIGHT = 960;
+const BLADE_LENGTH = 384;
 const BLADE_COUNT = 3;
+const NACELLE_OFFSET_Z = 96;
 
 export default class WindTurbine extends GameObject {
-  public rotorSpeedRadiansPerSecond = 1.1;
+  public rotorSpeedRadiansPerSecond = 0.35;
 
   private rotor?: THREE.Group;
 
@@ -23,7 +25,7 @@ export default class WindTurbine extends GameObject {
     const bladeMaterial = this.track(new THREE.MeshPhongMaterial({ color: 0xe8e8e8 }));
 
     const tower = new THREE.Mesh(
-      this.trackGeometry(new THREE.CylinderBufferGeometry(3, 5, TOWER_HEIGHT, 12)),
+      this.trackGeometry(new THREE.CylinderBufferGeometry(24, 40, TOWER_HEIGHT, 12)),
       towerMaterial
     );
     tower.position.y = TOWER_HEIGHT / 2;
@@ -31,7 +33,7 @@ export default class WindTurbine extends GameObject {
     this.object3d.add(tower);
 
     const nacelle = new THREE.Mesh(
-      this.trackGeometry(new THREE.BoxBufferGeometry(10, 10, 20)),
+      this.trackGeometry(new THREE.BoxBufferGeometry(80, 80, 160)),
       towerMaterial
     );
     nacelle.position.set(0, TOWER_HEIGHT, 0);
@@ -39,9 +41,9 @@ export default class WindTurbine extends GameObject {
     this.object3d.add(nacelle);
 
     this.rotor = new THREE.Group();
-    this.rotor.position.set(0, TOWER_HEIGHT, 12);
+    this.rotor.position.set(0, TOWER_HEIGHT, NACELLE_OFFSET_Z);
     const hub = new THREE.Mesh(
-      this.trackGeometry(new THREE.SphereBufferGeometry(4, 12, 12)),
+      this.trackGeometry(new THREE.SphereBufferGeometry(32, 12, 12)),
       bladeMaterial
     );
     this.enableShadows(hub);
@@ -51,10 +53,10 @@ export default class WindTurbine extends GameObject {
       const bladePivot = new THREE.Group();
       bladePivot.rotation.z = (i * 2 * Math.PI) / BLADE_COUNT;
       const blade = new THREE.Mesh(
-        this.trackGeometry(new THREE.BoxBufferGeometry(3, BLADE_LENGTH, 1.5)),
+        this.trackGeometry(new THREE.BoxBufferGeometry(24, BLADE_LENGTH, 12)),
         bladeMaterial
       );
-      blade.position.y = BLADE_LENGTH / 2 + 3;
+      blade.position.y = BLADE_LENGTH / 2 + 24;
       this.enableShadows(blade);
       bladePivot.add(blade);
       this.rotor.add(bladePivot);
