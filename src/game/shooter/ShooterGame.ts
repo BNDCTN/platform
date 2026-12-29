@@ -31,14 +31,14 @@ import {
  * aimed to cross the line of sight at this range: the middle rank from the
  * player's start. Nearer or farther they pass a hand's width off the crosshair.
  */
-const SIGHTED_IN_AT_METRES = 47;
+const SIGHTED_IN_AT_METERS = 47;
 /**
  * Upward speed that makes the round's arc come back down through the line of
  * sight at that same range, the way a rifle's sights are zeroed. Without it a
  * round aimed at the middle of a back-rank critter lands at its feet.
  */
 const SIGHT_LIFT_MPS =
-  (-SHOOTER_GRAVITY_Y * SIGHTED_IN_AT_METRES) / PROJECTILE.muzzleSpeedMps / 2;
+  (-SHOOTER_GRAVITY_Y * SIGHTED_IN_AT_METERS) / PROJECTILE.muzzleSpeedMps / 2;
 const BANNER_SECONDS = 1.6;
 const MOUSE_HINT = "CLICK TO AIM  ·  ESC FREES THE MOUSE";
 
@@ -172,7 +172,7 @@ export default class ShooterGame implements Game {
     // their own collider
     this.player.eyePosition(this.eye);
     this.blaster.muzzlePosition(this.muzzle).add(this.eye).sub(camera.position);
-    this.pointOfAim.copy(this.eye).addScaledVector(this.aim, SIGHTED_IN_AT_METRES);
+    this.pointOfAim.copy(this.eye).addScaledVector(this.aim, SIGHTED_IN_AT_METERS);
     this.shotVelocity
       .copy(this.pointOfAim)
       .sub(this.muzzle)

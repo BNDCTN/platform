@@ -4,14 +4,14 @@ export type Triple = readonly [number, number, number];
 export type Shape = () => THREE.BufferGeometry;
 
 /**
- * Every model in this folder is a table of these. Lengths are metres, the
+ * A low-poly model is a table of these. Lengths are meters, the
  * origin sits on the floor under the model, +y is up and +z is its front.
  */
 export interface Part {
   shape: Shape;
-  /** Centre of the part. */
+  /** Center of the part. */
   at: Triple;
-  colour: number;
+  color: number;
   /** Euler XYZ. A prism or cone stands along y until tilted. */
   tiltDegrees?: Triple;
   /** Scale along the part's own axes, applied before the tilt. */
@@ -61,18 +61,18 @@ export function roleOf(part: Part): PartRole {
 }
 
 /**
- * One vertex-coloured geometry out of many parts, so a whole model costs one
+ * One vertex-colored geometry out of many parts, so a whole model costs one
  * draw call and can be instanced. Triangles are left unshared so each face
  * keeps its own normal - that is the faceted look.
  */
 export function mergeParts(parts: readonly Part[]): THREE.BufferGeometry {
   const positions: number[] = [];
-  const colours: number[] = [];
-  parts.flatMap(withMirrorImage).forEach((part) => appendPart(part, positions, colours));
+  const colors: number[] = [];
+  parts.flatMap(withMirrorImage).forEach((part) => appendPart(part, positions, colors));
 
   const merged = new THREE.BufferGeometry();
   merged.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  merged.setAttribute("color", new THREE.Float32BufferAttribute(colours, 3));
+  merged.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   merged.computeVertexNormals();
   return merged;
 }
@@ -91,16 +91,16 @@ function withMirrorImage(part: Part): Part[] {
   return [part, { ...part, at: [-x, y, z], tiltDegrees: [tiltX, -tiltY, -tiltZ] }];
 }
 
-function appendPart(part: Part, positions: number[], colours: number[]): void {
+function appendPart(part: Part, positions: number[], colors: number[]): void {
   const primitive = part.shape();
   const triangles = primitive.index ? primitive.toNonIndexed() : primitive;
   triangles.applyMatrix4(placementOf(part));
 
-  const colour = new THREE.Color(part.colour);
+  const color = new THREE.Color(part.color);
   const vertices = triangles.getAttribute("position");
   for (let vertex = 0; vertex < vertices.count; vertex += 1) {
     positions.push(vertices.getX(vertex), vertices.getY(vertex), vertices.getZ(vertex));
-    colours.push(colour.r, colour.g, colour.b);
+    colors.push(color.r, color.g, color.b);
   }
 
   primitive.dispose();

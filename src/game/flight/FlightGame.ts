@@ -24,7 +24,7 @@ import {
   INPUT_CONTEXTS,
   SPECTATOR_CONTEXT,
 } from "./constants";
-import { toKilometresPerHour } from "./units";
+import { toKilometersPerHour } from "./units";
 
 // offshore wind farm, well off the port beam
 const TURBINE_POSITIONS = [
@@ -37,7 +37,7 @@ const TURBINE_POSITIONS = [
 /** Crate wall standing on the deck at the end of the runway. */
 const CRATE_WALL = {
   x: DECK_BOW_X - 24,
-  /** Metres per side; a crate this size runs to a few hundred kilograms. */
+  /** Meters per side; a crate this size runs to a few hundred kilograms. */
   crateSize: 2.8,
   columns: 8,
   rows: 5,
@@ -181,7 +181,7 @@ export default class FlightGame implements Game {
     this.hud.setHeading(attitude.headingDegrees);
     this.hud.setAttitude(attitude.pitchDegrees, attitude.rollDegrees);
     this.hud.setAltitude(this.f16.altitude);
-    this.hud.setSpeed(toKilometresPerHour(this.f16.speed));
+    this.hud.setSpeed(toKilometersPerHour(this.f16.speed));
   }
 
   private respawn(): void {

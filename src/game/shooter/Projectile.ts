@@ -20,7 +20,7 @@ export default class Projectile extends GameObject implements Recyclable {
     const pellet = new THREE.Mesh(
       this.trackGeometry(
         // twenty faces and no more: a round is the same faceted stuff as everything it hits
-        new THREE.IcosahedronGeometry(PROJECTILE.radiusMetres)
+        new THREE.IcosahedronGeometry(PROJECTILE.radiusMeters)
       ),
       this.track(new THREE.MeshBasicMaterial({ color: PLASMA_LIME }))
     );

@@ -4,17 +4,17 @@ import { DECK_CENTER_Z, DECK_LENGTH, DECK_WIDTH, RUNWAY_HALF_WIDTH } from "../de
 const TEXTURE_WIDTH = 4096;
 const TEXTURE_HEIGHT = 768;
 
-/** Both axes resolve to ~12.3 px per metre, so markings keep their proportions. */
-const px = (metres: number): number => (metres * TEXTURE_WIDTH) / DECK_LENGTH;
-const pz = (metres: number): number => (metres * TEXTURE_HEIGHT) / DECK_WIDTH;
+/** Both axes resolve to ~12.3 px per meter, so markings keep their proportions. */
+const px = (meters: number): number => (meters * TEXTURE_WIDTH) / DECK_LENGTH;
+const pz = (meters: number): number => (meters * TEXTURE_HEIGHT) / DECK_WIDTH;
 
 /** Deck coordinates as canvas pixels. */
 const atX = (deckX: number): number => px(deckX + DECK_LENGTH / 2);
 const atZ = (deckZ: number): number => pz(deckZ - DECK_CENTER_Z + DECK_WIDTH / 2);
 
 /** Positions measured from either end of the deck. */
-const fromStern = (metres: number): number => atX(-DECK_LENGTH / 2 + metres);
-const fromBow = (metres: number): number => atX(DECK_LENGTH / 2 - metres);
+const fromStern = (meters: number): number => atX(-DECK_LENGTH / 2 + meters);
+const fromBow = (meters: number): number => atX(DECK_LENGTH / 2 - meters);
 
 const MARKING_COLOR = "#d5dae0";
 const CATAPULT_COLOR = "rgba(20, 24, 30, 0.85)";
@@ -123,10 +123,10 @@ function paintCatapultTracks(context: CanvasRenderingContext2D): void {
   const endX = fromBow(CATAPULT_TRACK.fromBow);
   context.fillStyle = CATAPULT_COLOR;
   for (const side of [-1, 1]) {
-    const centreY = atZ(side * CATAPULT_TRACK.offset);
+    const centerY = atZ(side * CATAPULT_TRACK.offset);
     context.fillRect(
       startX,
-      centreY - pz(CATAPULT_TRACK.width) / 2,
+      centerY - pz(CATAPULT_TRACK.width) / 2,
       endX - startX,
       pz(CATAPULT_TRACK.width)
     );

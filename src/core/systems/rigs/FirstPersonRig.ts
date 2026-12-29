@@ -3,7 +3,7 @@ import CameraRig from "./CameraRig";
 import type InputSystem from "@/core/systems/InputSystem";
 
 export interface FirstPersonRigOptions {
-  /** From the anchor's origin to the eye, in metres. */
+  /** From the anchor's origin to the eye, in meters. */
   eyeOffset: THREE.Vector3;
   lookSensitivity?: number;
   maxLookUpDegrees?: number;

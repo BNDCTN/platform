@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import LowPolyObject, { Placement } from "./LowPolyObject";
+import LowPolyObject, { Placement } from "@/core/lowpoly/LowPolyObject";
 import { ARENA, SUN_DIRECTION } from "./constants";
-import { Random, between, seededRandom } from "./seededRandom";
-import { Part, mergeParts } from "@/game/shooter/models/lowPoly";
+import { Random, between, seededRandom } from "@/core/seededRandom";
+import { Part, mergeParts } from "@/core/lowpoly/lowPoly";
 import {
   CLOUD,
   GRASS_TUFT,
@@ -30,16 +30,16 @@ interface Scatter {
 }
 
 /** Clear of the palisade by the widest tree's crown, so nothing pokes through the stakes. */
-const FOREST_NEAR_METRES = 53;
-const FOREST_FAR_METRES = 130;
+const FOREST_NEAR_METERS = 53;
+const FOREST_FAR_METERS = 130;
 /** Nothing grows this close to the stakes, where it would sprout out of the wood. */
-const WALL_CLEARANCE_METRES = 1.5;
+const WALL_CLEARANCE_METERS = 1.5;
 
-const PETAL_COLOURS = [0xff6fae, 0xffffff, 0xffd23f];
-const FLOWERS_PER_COLOUR = 80;
+const PETAL_COLORS = [0xff6fae, 0xffffff, 0xffd23f];
+const FLOWERS_PER_COLOR = 80;
 
-const forest = squareRing(FOREST_NEAR_METRES, FOREST_FAR_METRES);
-const meadow = squareRing(0, ARENA.halfExtentMetres - WALL_CLEARANCE_METRES);
+const forest = squareRing(FOREST_NEAR_METERS, FOREST_FAR_METERS);
+const meadow = squareRing(0, ARENA.halfExtentMeters - WALL_CLEARANCE_METERS);
 
 /**
  * None of this has a body, so it is only what a round may pass through unseen:
@@ -51,9 +51,9 @@ const SCATTERS: readonly Scatter[] = [
   { parts: ROUND_TREE, count: 45, zone: forest, scale: [1.5, 2.4], castsShadows: false },
   { parts: MUSHROOM, count: 45, zone: meadow, scale: [0.8, 1.8], castsShadows: true },
   { parts: GRASS_TUFT, count: 700, zone: meadow, scale: [0.7, 1.6], castsShadows: false },
-  ...PETAL_COLOURS.map((petalColour) => ({
-    parts: flower(petalColour),
-    count: FLOWERS_PER_COLOUR,
+  ...PETAL_COLORS.map((petalColor) => ({
+    parts: flower(petalColor),
+    count: FLOWERS_PER_COLOR,
     zone: meadow,
     scale: [0.8, 1.4] as Range,
     castsShadows: false,
@@ -61,12 +61,12 @@ const SCATTERS: readonly Scatter[] = [
 ];
 
 const MOUNTAIN_COUNT = 16;
-const MOUNTAIN_DISTANCE_METRES: Range = [330, 400];
+const MOUNTAIN_DISTANCE_METERS: Range = [330, 400];
 const MOUNTAIN_SCALE: Range = [0.8, 1.5];
 
 const CLOUD_COUNT = 16;
-const CLOUD_DISTANCE_METRES: Range = [110, 380];
-const CLOUD_HEIGHT_METRES: Range = [70, 130];
+const CLOUD_DISTANCE_METERS: Range = [110, 380];
+const CLOUD_HEIGHT_METERS: Range = [70, 130];
 const CLOUD_SCALE: Range = [1, 2.4];
 const CLOUD_DRIFT_DEGREES_PER_SECOND = 0.4;
 /**
@@ -75,8 +75,8 @@ const CLOUD_DRIFT_DEGREES_PER_SECOND = 0.4;
  */
 const CLOUD_SELF_LIGHT = 0.45;
 
-/** Inside the far clip plane, or the disc is never drawn. */
-const SUN_DISC_DISTANCE_METRES = 470;
+/** Inside the far clip plane, or the disk is never drawn. */
+const SUN_DISK_DISTANCE_METERS = 470;
 
 const LAYOUT_SEED = 2026;
 
@@ -111,7 +111,7 @@ export default class Scenery extends LowPolyObject {
     const placements = Array.from({ length: MOUNTAIN_COUNT }, (_unused, index) => ({
       ...onCircle(
         ((index + random()) / MOUNTAIN_COUNT) * 360,
-        between(random, ...MOUNTAIN_DISTANCE_METRES)
+        between(random, ...MOUNTAIN_DISTANCE_METERS)
       ),
       turnDegrees: between(random, 0, 360),
       scale: between(random, ...MOUNTAIN_SCALE),
@@ -121,8 +121,8 @@ export default class Scenery extends LowPolyObject {
 
   private buildClouds(random: Random): THREE.Group {
     const placements: Placement[] = Array.from({ length: CLOUD_COUNT }, () => ({
-      ...onCircle(between(random, 0, 360), between(random, ...CLOUD_DISTANCE_METRES)),
-      y: between(random, ...CLOUD_HEIGHT_METRES),
+      ...onCircle(between(random, 0, 360), between(random, ...CLOUD_DISTANCE_METERS)),
+      y: between(random, ...CLOUD_HEIGHT_METERS),
       turnDegrees: between(random, 0, 360),
       scale: between(random, ...CLOUD_SCALE),
     }));
@@ -140,31 +140,31 @@ export default class Scenery extends LowPolyObject {
   }
 
   private buildSunDisc(): THREE.Mesh {
-    const disc = new THREE.Mesh(
+    const disk = new THREE.Mesh(
       this.trackGeometry(mergeParts(SUN)),
-      // haze would dim it to the sky's own colour at this distance
+      // haze would dim it to the sky's own color at this distance
       this.track(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }))
     );
-    disc.position.copy(SUN_DIRECTION).multiplyScalar(SUN_DISC_DISTANCE_METRES);
-    return disc;
+    disk.position.copy(SUN_DIRECTION).multiplyScalar(SUN_DISK_DISTANCE_METERS);
+    return disk;
   }
 }
 
-/** Anywhere within `halfExtentMetres` of the centre on both axes, except the square of `clearHalfExtentMetres`. */
-function squareRing(clearHalfExtentMetres: number, halfExtentMetres: number): Zone {
+/** Anywhere within `halfExtentMeters` of the center on both axes, except the square of `clearHalfExtentMeters`. */
+function squareRing(clearHalfExtentMeters: number, halfExtentMeters: number): Zone {
   return (random) => {
     let spot: Spot;
     do {
       spot = {
-        x: between(random, -halfExtentMetres, halfExtentMetres),
-        z: between(random, -halfExtentMetres, halfExtentMetres),
+        x: between(random, -halfExtentMeters, halfExtentMeters),
+        z: between(random, -halfExtentMeters, halfExtentMeters),
       };
-    } while (Math.max(Math.abs(spot.x), Math.abs(spot.z)) < clearHalfExtentMetres);
+    } while (Math.max(Math.abs(spot.x), Math.abs(spot.z)) < clearHalfExtentMeters);
     return spot;
   };
 }
 
-function onCircle(bearingDegrees: number, radiusMetres: number): Spot {
+function onCircle(bearingDegrees: number, radiusMeters: number): Spot {
   const bearing = THREE.MathUtils.degToRad(bearingDegrees);
-  return { x: Math.sin(bearing) * radiusMetres, z: Math.cos(bearing) * radiusMetres };
+  return { x: Math.sin(bearing) * radiusMeters, z: Math.cos(bearing) * radiusMeters };
 }

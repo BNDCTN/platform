@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import Ammo from "ammo.js";
 
-// Bullet's own default, correct now that one unit is one metre
+// Bullet's own default, correct now that one unit is one meter
 const DEFAULT_MARGIN = 0.04;
 /** Cap on points fed into a convex hull so dense models stay cheap to build. */
 const MAX_HULL_POINTS = 1024;
@@ -46,15 +46,15 @@ export function buildCompoundBoxShape(
   const children = boundsSources.map((source) => {
     const { bounds, turn } = measureAlongOwnAxes(source);
     const box = boxShapeFromBounds(bounds);
-    const centre = bounds.getCenter(new THREE.Vector3()).applyQuaternion(turn).sub(rootPosition);
-    addCompoundChild(compound, box, centre, turn);
+    const center = bounds.getCenter(new THREE.Vector3()).applyQuaternion(turn).sub(rootPosition);
+    addCompoundChild(compound, box, center, turn);
     return box;
   });
   return { shape: compound, children };
 }
 
 interface OrientedBounds {
-  /** Extents of the source's meshes, in metres, in a frame turned like the source. */
+  /** Extents of the source's meshes, in meters, in a frame turned like the source. */
   bounds: THREE.Box3;
   /** That frame's rotation in the world. */
   turn: THREE.Quaternion;

@@ -16,7 +16,7 @@ const NOZZLE_LOCAL_POSITION = new THREE.Vector3(-4.39, 0.89, 0);
 const FLAME_LENGTH = 2.8;
 const FLAME_VISIBLE_ABOVE_THROTTLE = 0.02;
 const FLICKER_RADIANS_PER_SECOND = 30;
-const NOZZLE_GLOW_RANGE_METRES = 14;
+const NOZZLE_GLOW_RANGE_METERS = 14;
 /** Spill on the tail surfaces around the nozzle, at full throttle. */
 const NOZZLE_GLOW_INTENSITY = 14;
 
@@ -29,7 +29,7 @@ const WINGTIP_HEIGHT_Y = 1.0;
 const WINGTIP_AFT_X = -1.05;
 const WINGTIP_HALF_SPAN = 4.84;
 
-/** The wingtips are where the airframe sheds visible vapour. */
+/** The wingtips are where the airframe sheds visible vapor. */
 const TRAIL_ORIGINS: ReadonlyArray<THREE.Vector3> = [
   new THREE.Vector3(WINGTIP_AFT_X, WINGTIP_HEIGHT_Y, WINGTIP_HALF_SPAN),
   new THREE.Vector3(WINGTIP_AFT_X, WINGTIP_HEIGHT_Y, -WINGTIP_HALF_SPAN),
@@ -136,7 +136,7 @@ export default class F16 extends GameObject {
     this.flightModel.reset();
   }
 
-  /** Where the airframe sheds vapour right now. The returned vectors are reused. */
+  /** Where the airframe sheds vapor right now. The returned vectors are reused. */
   public sampleTrailOrigins(): ReadonlyArray<THREE.Vector3> {
     // the renderer refreshes world matrices after this runs, so do it here
     this.object3d.updateWorldMatrix(true, false);
@@ -252,7 +252,7 @@ export default class F16 extends GameObject {
       coreMaterial
     );
 
-    const light = new THREE.PointLight(0x7fb2ff, 0, NOZZLE_GLOW_RANGE_METRES);
+    const light = new THREE.PointLight(0x7fb2ff, 0, NOZZLE_GLOW_RANGE_METERS);
     light.position.set(-0.93, 0, 0);
 
     group.add(flame, halo, core, light);
@@ -266,11 +266,11 @@ export default class F16 extends GameObject {
 const repaintedMaterials = new WeakSet<THREE.Material>();
 
 /**
- * The FBX was authored before three turned colour management on, when a
- * material colour's stored numbers reached the shader as linear values. Reading
+ * The FBX was authored before three turned color management on, when a
+ * material color's stored numbers reached the shader as linear values. Reading
  * them back as linear keeps the paint the shade the model was built with; the
  * sRGB decode three now applies would otherwise halve it. Once per material:
- * reinterpreting an already-converted colour would brighten it a second time.
+ * reinterpreting an already-converted color would brighten it a second time.
  */
 function restoreAuthoredPaint(mesh: THREE.Mesh): void {
   const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];

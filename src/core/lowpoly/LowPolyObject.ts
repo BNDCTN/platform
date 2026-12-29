@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import GameObject from "@/core/GameObject";
-import { Part, PartRole, mergeParts, roleOf } from "@/game/shooter/models/lowPoly";
+import { Part, PartRole, mergeParts, roleOf } from "./lowPoly";
 
 export interface AssembledModel {
   root: THREE.Group;
@@ -25,7 +25,7 @@ export interface Placement {
   scale?: number;
   /** Extra scale along y only, so copies differ in height without getting fatter. */
   tallness?: number;
-  /** Multiplies the model's own colours. */
+  /** Multiplies the model's own colors. */
   tint?: THREE.Color;
 }
 
@@ -43,7 +43,7 @@ export default abstract class LowPolyObject extends GameObject {
   }
 
   /**
-   * One material for the whole entity: the colours live in the vertices and the
+   * One material for the whole entity: the colors live in the vertices and the
    * facets in the normals. Lambert rather than a physically based material: a
    * matte toy has no highlights to pay for.
    */

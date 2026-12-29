@@ -429,3 +429,917 @@ canvas {
     height: 30px;
     background: linear-gradient(to bottom, var(--stroke) 0 9px, transparent 9px 21px, var(--stroke) 21px);
 }
+
+/* ---- logistics game: the HUD is built like the models, from slabs with cut corners and flat faces lit from the upper left ---- */
+@property --logi-tone {
+    syntax: "<color>";
+    inherits: true;
+    initial-value: #45b06c;
+}
+.logi-hud,
+.logi-arrows,
+.logi-screen {
+    --logi-ink: #14222d;
+    --logi-quiet: #566a79;
+    --logi-on-dark: #f2f6f7;
+    --logi-on-dark-quiet: #a3b7c4;
+    --logi-full: #45b06c;
+    --logi-in-use: #f0b93a;
+    --logi-empty: #a9b1b8;
+    --logi-alarm: #d9534f;
+    --logi-call: #ef7d2d;
+    --logi-line: rgba(20, 34, 45, 0.16);
+    font: 600 14px/1.3 "Shift Display", system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+    color: var(--logi-ink);
+    user-select: none;
+}
+.logi-hud[hidden],
+.logi-arrows[hidden],
+.logi-screen[hidden],
+.logi-arrow[hidden] {
+    display: none;
+}
+.logi-hud,
+.logi-arrows {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+/*
+ * A slab: one outline with two corners cut, drawn twice. The copy underneath is the side face and
+ * stands lower by --rise; the one on top is split into a lit, a plain and a shaded face. The
+ * outline clips only these two layers, so what the slab holds may still stick out of it.
+ */
+.logi-slab,
+.logi-key,
+.logi-banner,
+.logi-arrow {
+    --cut: 11px;
+    --nick: 3px;
+    --rise: 5px;
+    --face: #24394b;
+    --lit: #2f4a5f;
+    --shade: #1d3040;
+    --side: #0f1d28;
+    --outline: polygon(
+        var(--cut) 0,
+        calc(100% - var(--nick)) 0,
+        100% var(--nick),
+        100% calc(100% - var(--cut)),
+        calc(100% - var(--cut)) 100%,
+        var(--nick) 100%,
+        0 calc(100% - var(--nick)),
+        0 var(--cut)
+    );
+    position: relative;
+    isolation: isolate;
+    color: var(--logi-on-dark);
+}
+.logi-slab::before,
+.logi-slab::after,
+.logi-key::before,
+.logi-key::after,
+.logi-banner::before,
+.logi-banner::after,
+.logi-arrow::before,
+.logi-arrow::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    clip-path: var(--outline);
+}
+.logi-slab::before,
+.logi-key::before,
+.logi-banner::before,
+.logi-arrow::before {
+    background: var(--side);
+    transform: translateY(var(--rise));
+}
+.logi-slab::after,
+.logi-key::after,
+.logi-banner::after,
+.logi-arrow::after {
+    background: linear-gradient(112deg, var(--lit) 0 30%, var(--face) 30% 76%, var(--shade) 76%);
+}
+/* the pale slabs: key caps, badges, the cards of the menus */
+.logi-key,
+.logi-arrow,
+.logi-shift-card,
+.logi-screen-card.logi-slab {
+    --face: #eef3f5;
+    --lit: #ffffff;
+    --shade: #dfe7eb;
+    --side: #93a2ad;
+    color: var(--logi-ink);
+}
+
+.logi-key {
+    --cut: 5px;
+    --nick: 2px;
+    --rise: 3px;
+    display: inline-block;
+    min-width: 1.5em;
+    margin-bottom: var(--rise);
+    padding: 2px 8px;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    line-height: 1.45;
+    text-align: center;
+    white-space: nowrap;
+}
+.logi-icon {
+    width: 1.25em;
+    height: 1.25em;
+    flex: none;
+    fill: currentColor;
+}
+.logi-picture {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+.logi-star {
+    --star: #40596e;
+    display: block;
+    flex: none;
+    width: 1em;
+    height: 1em;
+    fill: var(--star);
+}
+.logi-star.is-earned {
+    --star: #ffc83d;
+}
+.logi-shift-card .logi-star:not(.is-earned),
+.logi-screen-card.logi-slab .logi-star:not(.is-earned) {
+    --star: #bcc8d0;
+}
+.logi-shift-card.is-locked .logi-star:not(.is-earned) {
+    --star: #95a3ad;
+}
+
+/* tiles sit right of the frame-rate meter, which owns the corner */
+.logi-tally {
+    position: absolute;
+    top: 12px;
+    left: 96px;
+    display: flex;
+    gap: 9px;
+}
+.logi-tile {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 88px;
+    padding: 7px 15px 8px 12px;
+}
+.logi-cyl {
+    display: block;
+    flex: none;
+    width: 15px;
+    height: 36px;
+}
+.logi-tile-value {
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1;
+}
+.logi-tile-label {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--logi-on-dark-quiet);
+    white-space: nowrap;
+}
+
+/* a narrow window: the tiles keep their cylinders and numbers and drop the words, so the clock stays clear */
+@media (max-width: 1360px) {
+    .logi-tally {
+        gap: 6px;
+    }
+    .logi-tile {
+        min-width: 0;
+        gap: 7px;
+        padding: 7px 10px 8px 9px;
+    }
+    .logi-tile-label {
+        display: none;
+    }
+}
+/* narrower still: everything along the top edge gives up a little width */
+@media (max-width: 1000px) {
+    .logi-tally {
+        gap: 5px;
+    }
+    .logi-tile {
+        gap: 5px;
+        padding: 7px 8px 8px 7px;
+    }
+    .logi-cyl {
+        width: 13px;
+        height: 31px;
+    }
+    .logi-tile-value {
+        font-size: 23px;
+    }
+    .logi-hud .logi-clock {
+        min-width: 108px;
+        padding-inline: 12px;
+    }
+}
+
+.logi-clock {
+    --cut: 15px;
+    --left: 1;
+    --bar: var(--logi-full);
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    min-width: 132px;
+    padding: 7px 20px 9px;
+    text-align: center;
+}
+.logi-clock.is-ending {
+    --bar: var(--logi-alarm);
+}
+.logi-clock-time {
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+}
+/* the shift as a row of blocks that go out from the right as it runs */
+.logi-clock-shift {
+    height: 6px;
+    margin: 6px 0 4px;
+    background: linear-gradient(90deg, var(--bar) calc(var(--left) * 100%), rgba(255, 255, 255, 0.16) 0);
+    -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px);
+    mask-image: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 12px);
+}
+.logi-clock-label {
+    font-size: 11px;
+    color: var(--logi-on-dark-quiet);
+}
+
+.logi-score {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    /* wide enough for four digits beside the stars, so the panel the edge badges steer round keeps its size */
+    min-width: 176px;
+    padding: 8px 16px 9px 14px;
+}
+.logi-score-stars {
+    display: flex;
+    gap: 2px;
+    font-size: 25px;
+}
+.logi-score .logi-star.is-earned {
+    animation: logi-star-in 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.logi-score-points {
+    font-size: 27px;
+    font-weight: 800;
+    line-height: 1;
+}
+.logi-score-outlook {
+    margin-top: 2px;
+    font-size: 11px;
+    color: var(--logi-on-dark-quiet);
+    white-space: nowrap;
+}
+
+.logi-bottom {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+.logi-hint {
+    --cut: 14px;
+    --progress: 0;
+    min-width: 340px;
+    padding: 9px 18px 14px 16px;
+}
+.logi-hint-place {
+    margin-bottom: 6px;
+    font-size: 16px;
+    font-weight: 800;
+}
+.logi-hint-key {
+    display: grid;
+    grid-template-columns: 74px auto 1fr;
+    gap: 9px;
+    align-items: baseline;
+    padding: 1px 0;
+}
+.logi-hint-action {
+    font-size: 15px;
+    font-weight: 700;
+}
+.logi-hint-key .logi-key {
+    justify-self: start;
+    min-width: 2.2em;
+}
+.logi-hint-key.is-blocked .logi-key {
+    opacity: 0.45;
+}
+.logi-hint-key.is-blocked .logi-hint-action {
+    color: var(--logi-on-dark-quiet);
+    text-decoration: line-through;
+}
+.logi-hint-obstacle {
+    font-size: 12px;
+    color: var(--logi-in-use);
+}
+.logi-hint-notes {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--logi-on-dark-quiet);
+}
+.logi-hint-place ~ .logi-hint-notes {
+    margin-top: 5px;
+}
+.logi-hint-note {
+    margin-right: 10px;
+    white-space: nowrap;
+}
+/* kept inside the cut corners of the slab it runs along */
+.logi-hint-progress {
+    position: absolute;
+    left: 6px;
+    right: 14px;
+    bottom: 4px;
+    height: 5px;
+    background: var(--logi-full);
+    transform: scaleX(var(--progress));
+    transform-origin: left;
+}
+
+.logi-banner {
+    --cut: 13px;
+    position: absolute;
+    top: 112px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 24px 9px;
+    font-size: 17px;
+    font-weight: 700;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+.logi-banner.is-shown {
+    opacity: 1;
+}
+
+/* a badge is a pale slab whose side face is the color of what its place is doing */
+.logi-arrow {
+    --cut: 9px;
+    --rise: 4px;
+    --logi-tone: var(--logi-full);
+    --side: var(--logi-tone);
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 12px 4px 9px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.logi-arrow.is-short {
+    --logi-tone: var(--logi-alarm);
+}
+/* only the side face and the pointer breathe: the badge carries the call's timer, which has to stay readable */
+.logi-arrow.is-calling {
+    --logi-tone: var(--logi-call);
+    animation: logi-blink 0.9s ease-in-out infinite;
+}
+.logi-arrow-pointer {
+    display: inline-flex;
+    font-size: 12px;
+    color: var(--logi-tone);
+}
+.logi-arrow-what {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+/* what the place wants, as on the sign by its door */
+.logi-arrow-chips {
+    display: flex;
+    gap: 7px;
+}
+.logi-arrow-chips:empty {
+    display: none;
+}
+.logi-chip {
+    --kind: #8d98a1;
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    font-size: 12px;
+    font-weight: 800;
+}
+.logi-chip.is-call { --kind: var(--logi-call); }
+.logi-chip.is-deliver { --kind: var(--logi-full); }
+.logi-chip.is-truckWaiting { --kind: var(--logi-ink); }
+.logi-chip.is-urgent { --kind: var(--logi-alarm); }
+.logi-chip-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    background: var(--kind);
+    clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
+    color: #ffffff;
+    font-size: 11px;
+}
+.logi-chip-count {
+    font-size: 11px;
+    color: var(--logi-quiet);
+}
+.logi-chip.is-urgent .logi-chip-time {
+    color: var(--logi-alarm);
+}
+@keyframes logi-blink {
+    50% {
+        --logi-tone: #f7cfae;
+    }
+}
+
+/* screens that cover the floor: chooser, pause, report */
+.logi-screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* a card never scrolls: the game shows it smaller when the window is too small for it */
+    overflow: hidden;
+    background: rgba(15, 29, 40, 0.66);
+}
+/* no floor exists behind the chooser, so a sheet of flat triangles stands there */
+.logi-backdrop {
+    position: absolute;
+    inset: 0;
+    display: none;
+    width: 100%;
+    height: 100%;
+}
+.logi-screen.is-title .logi-backdrop {
+    display: block;
+}
+.logi-screen-card {
+    --cut: 24px;
+    --nick: 6px;
+    --rise: 9px;
+    position: relative;
+    box-sizing: border-box;
+    /* its own width whatever the window's, so a narrow window scales the card and does not squeeze it */
+    flex: none;
+    width: max-content;
+    max-width: 1040px;
+    padding: 26px 36px 28px;
+}
+.logi-screen.is-title .logi-screen-card {
+    padding-block: 18px;
+    color: var(--logi-on-dark);
+}
+.logi-title {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+}
+.logi-title-mark {
+    flex: none;
+    width: 104px;
+    height: 104px;
+}
+.logi-title-mark.is-busy {
+    animation: logi-busy 1s ease-in-out infinite;
+}
+@keyframes logi-busy {
+    50% { transform: translateY(-8px); }
+}
+.logi-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+.logi-screen-title {
+    margin: 0;
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.1;
+}
+/* the name of the game stands up from the backdrop like a slab does */
+.logi-screen.is-title .logi-screen-title {
+    font-size: 64px;
+    line-height: 0.95;
+    letter-spacing: 0.01em;
+    text-shadow: 0 2px 0 #0f1d28, 0 4px 0 #0f1d28, 0 6px 0 #0f1d28;
+}
+.logi-screen-subtitle {
+    max-width: 52ch;
+    margin: 8px 0 0;
+    color: var(--logi-quiet);
+}
+.logi-screen.is-title .logi-screen-subtitle {
+    margin-top: 14px;
+    font-size: 15px;
+    color: var(--logi-on-dark-quiet);
+}
+.logi-screen-heading {
+    margin: 22px 0 12px;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+/* anything on a screen that can be taken with a key, the arrows or a click */
+.logi-option {
+    cursor: pointer;
+}
+.logi-options {
+    margin-top: 24px;
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+.logi-options.is-stacked {
+    flex-direction: column;
+    min-width: 340px;
+}
+.logi-options .logi-option {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 14px 11px 18px;
+    font-size: 16px;
+    font-weight: 700;
+    transition: transform 0.1s;
+}
+.logi-options .logi-option.is-selected,
+.logi-shift-start {
+    --face: #3fae68;
+    --lit: #58c680;
+    --shade: #35985a;
+    --side: #1f6b3c;
+}
+.logi-options .logi-option.is-selected {
+    transform: translateY(-2px);
+}
+.logi-options .logi-icon {
+    font-size: 17px;
+}
+.logi-option-label {
+    flex: 1;
+}
+.logi-how-to-choose {
+    margin-top: 20px;
+    display: flex;
+    gap: 7px;
+    align-items: baseline;
+    justify-content: center;
+    font-size: 12px;
+    color: var(--logi-quiet);
+}
+.logi-how-to-choose .logi-key {
+    margin-left: 12px;
+}
+.logi-screen.is-title .logi-how-to-choose {
+    color: var(--logi-on-dark-quiet);
+}
+
+.logi-shift-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(236px, 1fr));
+    gap: 20px;
+    padding-top: 8px;
+}
+/* each shift takes the floor color of a ward, as the rooms of the game do */
+.logi-shift-card {
+    --cut: 20px;
+    --nick: 5px;
+    --rise: 7px;
+    --room: #c9e6d1;
+    padding: 0 0 15px;
+    font-size: 14px;
+    transition: transform 0.12s;
+}
+.logi-shift-card:nth-child(2) {
+    --room: #cfdff3;
+}
+.logi-shift-card:nth-child(3) {
+    --room: #f5e4bb;
+}
+.logi-shift-card > :not(.logi-shift-picture):not(.logi-shift-start) {
+    padding: 0 18px;
+}
+.logi-shift-card.is-selected {
+    --rise: 14px;
+    --side: #1f6b3c;
+    transform: translateY(-8px);
+}
+.logi-shift-card.is-locked {
+    --face: #bcc7ce;
+    --lit: #cbd5db;
+    --shade: #adb9c1;
+    --side: #7c8a95;
+    --room: #c3ccd2;
+    color: #4d5f6c;
+}
+.logi-shift-picture {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 112px;
+    margin-bottom: 13px;
+}
+/* the ward's color lies over the card as a tint, so the card's lit and shaded faces run on through it */
+.logi-shift-picture::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--room);
+    mix-blend-mode: multiply;
+    clip-path: polygon(var(--cut) 0, calc(100% - var(--nick)) 0, 100% var(--nick), 100% 100%, 0 100%, 0 var(--cut));
+}
+.logi-shift-picture .logi-picture {
+    position: relative;
+    width: 96px;
+    height: 96px;
+}
+.logi-shift-card.is-locked .logi-picture {
+    width: 76px;
+    height: 76px;
+}
+.logi-shift-picture .logi-key {
+    position: absolute;
+    top: 11px;
+    right: 13px;
+    font-size: 14px;
+}
+.logi-shift-number {
+    font-size: 13px;
+    color: var(--logi-quiet);
+}
+.logi-shift-name {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.15;
+}
+.logi-shift-teaches,
+.logi-shift-standing {
+    font-size: 13px;
+    color: var(--logi-quiet);
+}
+.logi-shift-card.is-locked .logi-shift-number,
+.logi-shift-card.is-locked .logi-shift-teaches,
+.logi-shift-card.is-locked .logi-shift-standing {
+    color: inherit;
+}
+.logi-shift-teaches {
+    min-height: 2.6em;
+    margin-top: 2px;
+}
+.logi-shift-stars {
+    display: flex;
+    gap: 3px;
+    margin: 4px 0 3px;
+    font-size: 28px;
+}
+.logi-shift-start {
+    --cut: 9px;
+    --rise: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    margin: 12px 18px 4px;
+    padding: 7px;
+    font-size: 15px;
+    font-weight: 800;
+    visibility: hidden;
+}
+.logi-shift-start .logi-icon {
+    font-size: 14px;
+}
+.logi-shift-card.is-selected .logi-shift-start {
+    visibility: visible;
+}
+
+.logi-controls-panel {
+    margin-top: 22px;
+    padding: 2px 22px 16px;
+}
+.logi-controls-panel .logi-screen-heading {
+    margin: 12px 0 10px;
+    font-size: 15px;
+}
+.logi-controls {
+    display: grid;
+    grid-template-columns: auto 1fr auto 1fr;
+    gap: 6px 12px;
+    align-items: baseline;
+    justify-items: start;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.logi-report-stars {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    font-size: 58px;
+}
+.logi-report-stars .logi-star.is-earned {
+    animation: logi-star-in 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) backwards;
+}
+.logi-report-stars .logi-star:nth-child(2) { animation-delay: 0.18s; }
+.logi-report-stars .logi-star:nth-child(3) { animation-delay: 0.36s; }
+@keyframes logi-star-in {
+    from {
+        opacity: 0;
+        transform: scale(0.2) rotate(-40deg);
+    }
+}
+.logi-report-lines {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 5px 26px;
+    min-width: 500px;
+    font-weight: 500;
+}
+.logi-report-count,
+.logi-report-points,
+.logi-report-total.is-points {
+    text-align: right;
+}
+.logi-report-points {
+    font-weight: 700;
+}
+.logi-report-points.is-loss {
+    color: var(--logi-alarm);
+}
+.logi-report-total {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 2px solid var(--logi-line);
+    font-size: 21px;
+    font-weight: 800;
+}
+.logi-report-means {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--logi-quiet);
+}
+.logi-report-mean {
+    padding: 2px 9px;
+    background: #dfe7eb;
+    clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
+    color: var(--logi-ink);
+}
+.logi-report-mean b {
+    margin-right: 6px;
+}
+
+/* a short window: the chooser tightens before it has to shrink; as drawn above it needs 746px and its margins */
+@media (max-height: 768px) {
+    .logi-screen.is-title .logi-title-mark {
+        width: 68px;
+        height: 68px;
+    }
+    .logi-screen.is-title .logi-screen-title {
+        font-size: 44px;
+    }
+    .logi-screen.is-title .logi-screen-subtitle {
+        margin-top: 8px;
+    }
+    .logi-screen.is-title .logi-screen-heading {
+        margin: 12px 0 8px;
+    }
+    .logi-shift-picture {
+        height: 70px;
+        margin-bottom: 9px;
+    }
+    .logi-shift-picture .logi-picture {
+        width: 62px;
+        height: 62px;
+    }
+    .logi-how-to-choose,
+    .logi-controls-panel {
+        margin-top: 12px;
+    }
+    .logi-screen-card.logi-slab {
+        padding-block: 16px 18px;
+    }
+    .logi-report-stars {
+        font-size: 44px;
+    }
+    .logi-options {
+        margin-top: 14px;
+    }
+}
+/* a very short window: the tightened chooser needs 641px and its margins, and the report gives up air between its lines */
+@media (max-height: 662px) {
+    .logi-screen.is-title .logi-screen-card {
+        padding-block: 6px;
+    }
+    .logi-screen.is-title .logi-title-mark {
+        width: 56px;
+        height: 56px;
+    }
+    .logi-screen.is-title .logi-screen-title {
+        font-size: 36px;
+    }
+    .logi-screen.is-title .logi-screen-heading {
+        margin: 8px 0 4px;
+        font-size: 16px;
+    }
+    .logi-shift-picture {
+        height: 58px;
+        margin-bottom: 6px;
+    }
+    .logi-shift-picture .logi-picture {
+        width: 52px;
+        height: 52px;
+    }
+    .logi-shift-card {
+        padding-bottom: 10px;
+    }
+    .logi-shift-stars {
+        margin: 2px 0;
+        font-size: 22px;
+    }
+    .logi-shift-start {
+        margin-top: 6px;
+        padding: 5px;
+    }
+    .logi-controls {
+        gap: 2px 12px;
+    }
+    .logi-controls-panel {
+        padding-bottom: 10px;
+    }
+    .logi-controls-panel .logi-screen-heading {
+        margin: 8px 0 6px;
+    }
+    .logi-screen-card.logi-slab {
+        padding-block: 12px 14px;
+    }
+    .logi-screen-card.logi-slab .logi-screen-title {
+        font-size: 24px;
+    }
+    .logi-report-stars {
+        margin-top: 2px;
+        font-size: 32px;
+    }
+    .logi-report-lines {
+        margin-top: 6px;
+        gap: 1px 26px;
+        font-size: 13px;
+    }
+    .logi-report-total {
+        margin-top: 2px;
+        padding-top: 4px;
+        font-size: 18px;
+    }
+    .logi-screen-card.logi-slab .logi-screen-subtitle {
+        margin-top: 3px;
+        font-size: 13px;
+    }
+    .logi-report-means,
+    .logi-options,
+    .logi-how-to-choose {
+        margin-top: 8px;
+    }
+    .logi-options .logi-option {
+        padding-block: 7px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .logi-arrow.is-calling,
+    .logi-title-mark.is-busy,
+    .logi-star.is-earned {
+        animation: none;
+    }
+}

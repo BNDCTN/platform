@@ -2,7 +2,10 @@ import System from "./System";
 
 export type ActionBindings = Record<string, ReadonlyArray<string>>;
 
-/** Mouse buttons bind like keys, under these codes. They answer only for presses on the pointer surface. */
+/**
+ * Mouse buttons bind like keys, under these codes. They answer only for presses
+ * on the pointer surface or on a panel that was added beside it.
+ */
 export const MouseButtons = {
   left: "Mouse0",
   middle: "Mouse1",
@@ -28,6 +31,7 @@ export default class InputSystem extends System {
   private isDraggingView = false;
   private capturesPointer = false;
   private pointerSurface?: HTMLElement;
+  private readonly clickablePanels = new Set<HTMLElement>();
 
   public initialize(): void {
     window.addEventListener("keydown", this.onKeyDown);
@@ -48,6 +52,7 @@ export default class InputSystem extends System {
     this.capturePointer(false);
     this.pointerSurface?.removeEventListener("mousedown", this.onMouseDown);
     this.pointerSurface = undefined;
+    [...this.clickablePanels].forEach((panel) => this.removeClickablePanel(panel));
     this.pressedCodes.clear();
     this.newlyPressedCodes.clear();
     this.contexts.clear();
@@ -59,6 +64,22 @@ export default class InputSystem extends System {
     this.pointerSurface?.removeEventListener("mousedown", this.onMouseDown);
     this.pointerSurface = element;
     element.addEventListener("mousedown", this.onMouseDown);
+  }
+
+  /**
+   * A menu drawn over the view covers the pointer surface, so its own presses
+   * are counted too. They only raise the button's action: they never start a
+   * look and never take the cursor. Which option the cursor is on is the
+   * menu's to say, with `element.matches(":hover")`.
+   */
+  public addClickablePanel(panel: HTMLElement): void {
+    this.clickablePanels.add(panel);
+    panel.addEventListener("mousedown", this.onPanelMouseDown);
+  }
+
+  public removeClickablePanel(panel: HTMLElement): void {
+    this.clickablePanels.delete(panel);
+    panel.removeEventListener("mousedown", this.onPanelMouseDown);
   }
 
   /**
@@ -157,6 +178,11 @@ export default class InputSystem extends System {
     if (event.button === LEFT_BUTTON) {
       this.isDraggingView = true;
     }
+  };
+
+  private onPanelMouseDown = (event: MouseEvent): void => {
+    this.newlyPressedCodes.add(mouseCode(event.button));
+    this.pressedCodes.add(mouseCode(event.button));
   };
 
   private onMouseUp = (event: MouseEvent): void => {

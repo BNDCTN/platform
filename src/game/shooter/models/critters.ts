@@ -1,4 +1,4 @@
-import type { Part } from "./lowPoly";
+import type { Part } from "@/core/lowpoly/lowPoly";
 import { ROBOT } from "./robot";
 import { DUCK } from "./duck";
 import { CACTUS } from "./cactus";

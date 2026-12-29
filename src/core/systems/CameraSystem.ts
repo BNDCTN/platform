@@ -19,6 +19,15 @@ export default class CameraSystem extends System {
     this.camera.updateProjectionMatrix();
   }
 
+  /**
+   * The vertical angle of view. A narrow one flattens perspective, which is
+   * what a view from far above wants; the default suits a cockpit or the eyes.
+   */
+  public setFieldOfView(verticalDegrees: number): void {
+    this.camera.fov = verticalDegrees;
+    this.camera.updateProjectionMatrix();
+  }
+
   public setRig(rig: CameraRig | undefined): void {
     this.rig?.dispose();
     this.rig = rig;

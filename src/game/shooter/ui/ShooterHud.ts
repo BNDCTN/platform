@@ -1,6 +1,6 @@
 const CROSSHAIR_TICKS = ["is-top", "is-right", "is-bottom", "is-left"];
 
-/** How far each shot throws the ticks out from the centre, and where that stops. */
+/** How far each shot throws the ticks out from the center, and where that stops. */
 const BLOOM_PER_SHOT_PIXELS = 6;
 const MAX_BLOOM_PIXELS = 14;
 /** Time constant of the ticks closing back in: settled between two bursts, not between two shots. */

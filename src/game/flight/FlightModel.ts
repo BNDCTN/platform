@@ -37,7 +37,7 @@ const REAL_F16 = {
 
 /**
  * The parts no published figure pins down, fixed by flying the model and
- * measuring. Control power is stated as a lever arm the aeroplane's weight acts
+ * measuring. Control power is stated as a lever arm the airplane's weight acts
  * through, and stability as a time constant.
  */
 const TUNING = {
@@ -45,11 +45,11 @@ const TUNING = {
   inducedShareAtCruise: 0.13,
   /** A fuselage flying sideways is a flat plate, not a streamlined body. */
   crossFlowDragRatio: 60,
-  pitchLeverMetres: 2.8,
+  pitchLeverMeters: 2.8,
   /** Measured at about 300 deg/s peak, close to the real aircraft's roll rate. */
-  rollLeverMetres: 11.1,
+  rollLeverMeters: 11.1,
   /** The rudder only trims the nose; turns are flown with bank and pull. */
-  yawLeverMetres: 1.3,
+  yawLeverMeters: 1.3,
   stabilitySeconds: 0.1,
   /** Engine spool-down once the throttle is released. */
   throttleDecayPerSecond: 0.15,
@@ -92,9 +92,9 @@ export default class FlightModel {
   /** The airframe's structural ceiling; aerodynamics rarely reach it. */
   public maxLoadFactor = REAL_F16.maxLoadFactor;
 
-  public pitchTorque = WEIGHT * TUNING.pitchLeverMetres;
-  public rollTorque = WEIGHT * TUNING.rollLeverMetres;
-  public yawTorque = WEIGHT * TUNING.yawLeverMetres;
+  public pitchTorque = WEIGHT * TUNING.pitchLeverMeters;
+  public rollTorque = WEIGHT * TUNING.rollLeverMeters;
+  public yawTorque = WEIGHT * TUNING.yawLeverMeters;
   /** Control surfaces reach full effect at rotation speed (dynamic-pressure scaling). */
   public fullAuthoritySpeed = ROTATION_SPEED;
   /**
@@ -199,7 +199,7 @@ export default class FlightModel {
       this.velocityDirection.copy(this.velocity).multiplyScalar(1 / speed);
       this.torqueAxis.crossVectors(this.forward, this.velocityDirection);
       this.torque.addScaledVector(this.torqueAxis, this.weathervaneTorque * speed);
-      // trim: the tail is set so the aeroplane settles at the angle of attack
+      // trim: the tail is set so the airplane settles at the angle of attack
       // that carries its weight, not at the zero-lift angle a weathervane finds
       this.torque.addScaledVector(
         rightAxis,
@@ -210,7 +210,7 @@ export default class FlightModel {
   }
 
   /**
-   * The angle of attack that carries the aeroplane's weight. Capped at the
+   * The angle of attack that carries the airplane's weight. Capped at the
    * takeoff angle: trim is a tail setting, not a stall command, and full
    * nose-down stick has to stay able to overcome it on the ground.
    */
