@@ -6,9 +6,9 @@ Three.js + ammo.js sandbox → reusable OOP mini game framework (flight sim now,
 > For *how* to work with the result - what runs when, and the recipe for adding a
 > component - see [ENGINE_GUIDE.md](ENGINE_GUIDE.md).
 
-> **Status (2026-08-24): Phases 0–4 are complete; Phase 5 has its engine half.** The layout in §2 is the live code; §1 describes the pre-refactor state, which now survives only in git history. Verified in-browser: the F16 takes off from the carrier deck, climbs under stick input, the chase camera follows, respawn and the camera contexts behave, ~60 FPS. Rotation speed is not measured but calibrated - `FlightModel` derives its lift slope so the aircraft leaves the ground at the published 69 m/s.
+> **Status (2026-08-25): Phases 0–5 are complete bar scene switching.** The layout in §2 is the live code; §1 describes the pre-refactor state, which now survives only in git history. Verified in-browser: the F16 takes off from the carrier deck, climbs under stick input, the chase camera follows, respawn and the camera contexts behave, ~60 FPS. Rotation speed is not measured but calibrated - `FlightModel` derives its lift slope so the aircraft leaves the ground at the published 69 m/s.
 >
-> Phase 5 still owes `Health` and the actual `game/shooter/`; everything the shooter needs underneath it exists - collision and separation events, trigger volumes, entity lifetimes and `EntityPool`. Of Phase 6, three.js is current (0.185) on TypeScript 5; Vite and Rapier remain untaken. The world is SI throughout: one unit is one metre, mass is kilograms, force is newtons.
+> `game/shooter/` exists and is the second consumer the plan was aiming for: it uses `EntityPool` for its rounds, `Health` on its targets, collision events for hits and its own input contexts, and it shares the engine with the flight game unchanged. What Phase 5 still owes is switching between them at runtime - today `index.ts` picks one at boot from `?game=`. `game/logistics/` is the third: a top-down game with no shooting and almost no physics, which added `TopDownRig` and moved the part-table models (`core/lowpoly/`) and `seededRandom` out of the shooter so two games can share them. Of Phase 6, three.js is current (0.185) on TypeScript 5; Vite and Rapier remain untaken. The world is SI throughout: one unit is one meter, mass is kilograms, force is newtons.
 
 ---
 
@@ -85,6 +85,11 @@ src/
 │  ├─ GameObject.ts           # abstract entity: lifecycle + resource tracking
 │  ├─ World.ts                # entity registry: spawn/sleep/wake/destroy, lifetimes
 │  ├─ EntityPool.ts           # parks spent entities so firing one allocates nothing
+│  ├─ Health.ts               # hit points as a component, not a base class
+│  ├─ seededRandom.ts         # a repeatable random stream, so a scattered layout lands the same on every load
+│  ├─ lowpoly/
+│  │  ├─ lowPoly.ts           # models as tables of parts; merges a table into one faceted geometry
+│  │  └─ LowPolyObject.ts     # GameObject whose looks are part tables: `assemble` one, `scatter` many
 │  └─ systems/
 │     ├─ System.ts            # abstract lifecycle (initialize/update/dispose)
 │     ├─ RenderSystem.ts      # renderer, resize, tone mapping, render(scene, camera)
@@ -92,24 +97,78 @@ src/
 │     │                       #   collision/separation dispatch, triggers, reset, park
 │     ├─ PhysicsBody.ts       # opaque handle; raw Ammo never leaves the system
 │     ├─ shapes.ts            # box / compound / convex-hull builders
-│     ├─ InputSystem.ts       # single listener set; actions resolved through contexts
+│     ├─ InputSystem.ts       # single listener set; keys and mouse buttons resolved through contexts
 │     ├─ AssetSystem.ts       # cached async loaders: FBX, texture, HDR; model instancing
 │     ├─ AudioSystem.ts       # Web Audio root; resumes past the autoplay block
-│     ├─ CameraSystem.ts      # one camera, swappable rigs, clip planes
-│     └─ rigs/                # CameraRig contract + ChaseRig, FreeFlyRig
+│     ├─ CameraSystem.ts      # one camera, swappable rigs, clip planes, field of view
+│     └─ rigs/                # CameraRig contract + ChaseRig, FreeFlyRig, FirstPersonRig, TopDownRig
 ├─ game/                      # GAMES (engine consumers)
 │  ├─ flight/
 │  │  ├─ FlightGame.ts        # scene composition: environment + player + camera + HUD
 │  │  ├─ F16.ts               # GameObject: model + ONE rigid body + FlightModel
 │  │  ├─ FlightModel.ts       # thrust/lift/drag/control torques (pure logic, testable)
-│  │  ├─ JetEngineSound.ts    # synthesised engine: spool note, roar, hiss, airframe rush
-│  │  ├─ Contrails.ts         # wingtip vapour; one ContrailRibbon per origin
+│  │  ├─ JetEngineSound.ts    # synthesized engine: spool note, roar, hiss, airframe rush
+│  │  ├─ Contrails.ts         # wingtip vapor; one ContrailRibbon per origin
 │  │  ├─ constants.ts         # input contexts, spawn point, gravity, crate wall
 │  │  ├─ deckLayout.ts        # carrier geometry measured off the FBX
 │  │  ├─ units.ts             # SI helpers
 │  │  ├─ environment/         # Carrier, WaterSurface, Sky, Lights, WindTurbine, Crate
 │  │  └─ ui/FlightHud.ts      # game-specific HUD
-│  └─ shooter/                # (future) reuses core/ wholesale
+│  ├─ shooter/                # second consumer: arena, pooled rounds, damageable targets
+│  │  ├─ ShooterGame.ts      # arena + targets + projectile pool + scoring
+│  │  ├─ Arena.ts            # meadow, palisade and light over one compound body
+│  │  ├─ Scenery.ts          # everything without a body: forest, mountains, clouds, flowers
+│  │  ├─ Cover.ts            # boulders, bales and crates that stop a round, as one static body
+│  │  ├─ Target.ts           # a critter that owns a Health, flinches and reddens as it takes hits
+│  │  ├─ Player.ts           # the walker: one upright body, runs along the view, jumps
+│  │  ├─ Blaster.ts          # view model parented to the camera; recoil, muzzle flash
+│  │  ├─ Projectile.ts       # Recyclable: the pool parks it, `launch` aims it
+│  │  ├─ constants.ts        # input contexts, arena size, ballistics, target grid
+│  │  ├─ models/             # part tables: robot, duck, cactus, pig, blaster, scenery
+│  │  └─ ui/ShooterHud.ts    # crosshair with bloom and hit marker, readout, banner
+│  └─ logistics/              # third consumer: a top-down shift of carting oxygen cylinders
+│     ├─ LogisticsGame.ts    # shift chooser → shift → pause → report, all on keys
+│     ├─ ShiftSession.ts     # one shift: the model, its entities and the per-frame glue to keys and HUD
+│     ├─ model/              # the accounting, pure TypeScript with no three or ammo: cylinders, holders,
+│     │                      #   consumption by how full a ward is, orders, truck, scoring, the three levels;
+│     │                      #   runs headless
+│     ├─ layout.ts           # the floor plan as data: rooms, doors, entrances, wall lines, rack placements
+│     ├─ furnishingPlan.ts   # where every piece of furniture stands, as data a script can check headless
+│     ├─ staffRoster.ts      # who else is on shift and the rounds they walk, as data
+│     ├─ Hospital.ts         # walls, the floor collider and light over one compound body
+│     ├─ Floors.ts           # textured room floors and what is painted on them: zone and wayfinding lines
+│     ├─ Grounds.ts          # everything outside the walls: lawn, yard, parking lot, trees; no bodies
+│     ├─ surfaces.ts         # floor and ground finishes painted on a canvas, laid as flat patches
+│     ├─ Racks.ts            # rack furniture as one static body
+│     ├─ Furnishings.ts      # beds, desks, shelves: instanced by kind over one static body
+│     ├─ Patients.ts         # someone resting in as many beds as the model counts patients; looks only
+│     ├─ InstancedScenery.ts # base of Furnishings, Patients and Grounds: scatters a model's lit and glowing
+│     │                      #   parts apart
+│     ├─ SlidingDoors.ts     # glass leaves that slide into the wall as anyone comes near, and stay shut in
+│     │                      #   the entrances; looks only
+│     ├─ Logist.ts           # the walker with the cart: one upright body, moved along world axes
+│     ├─ StaffMember.ts      # a bodiless colleague on a round, who stands clear of where the cart is going
+│     ├─ Figure.ts           # a person whose limbs swing with the ground actually covered
+│     ├─ turning.ts          # a heading turned toward another the short way round
+│     ├─ FloorClock.ts       # lets the pause screen hold still everything that moves by itself
+│     ├─ CylinderField.ts    # every cylinder as instanced meshes redrawn from the model; no bodies
+│     ├─ SupplierTruck.ts    # looks and bed slots only; the schedule is the model's
+│     ├─ LocationSigns.ts    # room names and stock tiles painted on the floor
+│     ├─ ReaderLamps.ts      # a lamp by each door: flashes on a read, pulses on a call
+│     ├─ DoorSigns.ts        # what each place wants, hung by its lamp: order icons, counts, time left
+│     ├─ CartReadout.ts      # the cart's six pressures, floating by the cart while the logist stands
+│     ├─ ScreenSizedSprite.ts # a painted picture pinned in the scene that keeps its size on screen
+│     ├─ signPainting.ts     # the cut-corner plate, tail and icons those two paint on their canvases
+│     ├─ notices.ts          # one order or truck time as a sign and an edge badge both show it
+│     ├─ ReachMarker.ts      # glow under the rack the keys would act on
+│     ├─ HandlingTimer.ts    # 0.6 s per cylinder, repeating while the key is held
+│     ├─ Progress.ts         # best score and stars per shift, in localStorage
+│     ├─ strings.ts          # every word the player reads
+│     ├─ models/             # part tables: cylinder, cart, figure and staff, patient, furniture, truck, grounds
+│     └─ ui/                 # ShiftHud (tally, clock, score, key hint), LocationArrows (edge badges for places
+│                            #   out of the picture), ShiftScreens (keys, arrows or a click); drawn for the game
+│                            #   from flat faces: icons, facets, cylinderShape (one cylinder for pictures, tally and
+│                            #   readout), pictures and star, backdrop, typeface
 └─ ui/                        # reusable presentation only: DomHost, VerticalTape
 ```
 
@@ -119,10 +178,10 @@ src/
 - **GameObject owns its parts.** An entity creates/loads its `THREE.Object3D`, requests its rigid body from `PhysicsSystem` (which returns a handle and keeps the sync link), and implements `update(dt)` / `fixedUpdate(dt)`. `World` fans lifecycle out; systems never know concrete entity types.
 - **Two-rate loop.** `Engine` computes real `dt`, clamps it at 100 ms, accumulates into fixed 1/60 steps for `physicsSystem` + `fixedUpdate`, then runs variable-rate `update(dt)` and renders. Deterministic physics, refresh-rate independent.
 - **Typed events.** `EventBus` over an event map (`{ collision: CollisionEvent; separation: CollisionEvent }`) — per-instance, no global emitter, correct `off()`.
-- **Contact events** are first-class: `PhysicsSystem` walks contact manifolds each fixed step and emits `collision` when a pair starts touching and `separation` when it stops, carrying the two bodies and their `entity` back-references. This is the hook the shooter needs (projectile hits) and the one a trigger volume reports through.
+- **Contact events** are first-class: `PhysicsSystem` walks contact manifolds each fixed step and emits `collision` when a pair starts touching and `separation` when it stops, carrying the two bodies and their `entity` back-references. Collisions are delivered only after the walk, because a handler that parks or removes a body makes Bullet reorder the manifold list being walked. This is the hook the shooter needs (projectile hits) and the one a trigger volume reports through.
 - **One body per entity.** The F16 gets a single convex hull (a coarse shape beats per-mesh triangle shapes for gameplay; the carrier uses a compound of boxes). Flight = forces/torques on that body: thrust along forward, lift proportional to forward airspeed squared **and** to the sine of the angle of attack, parasitic plus induced drag, torques from control input scaled by dynamic pressure. Load factor is therefore a consequence of how the aircraft is flown, not of a key being held.
 - **Ammo hygiene.** Reusable scratch `btVector3`/`btTransform` in PhysicsSystem; every `create*` documents ownership; `dispose()` actually destroys bodies/shapes; the used subset of the Ammo API is typed by hand in `typings/ammo.d.ts`, so no `any` leaks out.
-- **Input as actions, grouped into contexts.** `InputSystem` tracks raw state and exposes named actions (`pitchUp`, `throttle`, `fire`); bindings live in named contexts and only the active ones answer, so flying and spectating can claim the same WASD keys without a flag arbitrating between them. Rigs and entities poll actions, they don't add listeners.
+- **Input as actions, grouped into contexts.** `InputSystem` tracks raw state and exposes named actions (`pitchUp`, `throttle`, `fire`); bindings live in named contexts and only the active ones answer, so flying and spectating can claim the same WASD keys without a flag arbitrating between them. Rigs and entities poll actions, they don't add listeners. Mouse look is drag-to-look by default; a first-person game opts into pointer capture (`capturePointer`), which frees the buttons to be bound like keys. A menu drawn over the view is handed to `addClickablePanel`, so a click on it arrives as the same polled action and the menu still owns no listener.
 - **Triggers and lifetimes.** A body may be declared a trigger: overlaps are reported through `collision`/`separation`, nothing is pushed. `World` can expire an entity after a set time, and `EntityPool` redirects that expiry into itself so projectiles are recycled rather than rebuilt.
 
 ---
@@ -156,12 +215,12 @@ src/
 - `ChaseRig` in CameraSystem: camera follows behind/above the plane with smoothing (replaces parenting the camera into the model group).
 - Collision events wired (crash into platform/water → event).
 
-### Phase 5 — Game framework polish (shooter-ready) — engine half done
-- `Game` interface (`load/start/update/dispose`) + scene switching in Engine.
+### Phase 5 — Game framework polish (shooter-ready) — all but scene switching
+- `Game` interface (`load/start/update/dispose`) ✅ + scene switching in Engine ❌ (still boot-time only).
 - Projectile support: entity pooling in `World`, spawn/despawn without allocation spikes, TTL.
-- Hit detection via collision events + `userData.entity` back-references; simple `Health` mixin/component.
+- Hit detection via collision events + the `entity` back-reference on `PhysicsBody`; `Health` as a component an entity owns. ✅
 - HUD layer in `ui/` (crosshair already exists as `.sight`).
-- Then: `game/shooter/` as the second consumer proving the engine is reusable.
+- Then: `game/shooter/` as the second consumer proving the engine is reusable. ✅
 
 ### Optional Phase 6 — Modernization
 - three.js is current (0.185, TypeScript 5) as of 2026-08-23.

@@ -51,7 +51,7 @@ const CONTROL_EPSILON = 0.002;
  * A jet engine built from an oscillator and filtered noise rather than a
  * sample: spool note, combustion roar, exhaust hiss and airframe rush, each
  * driven by a flight value. Roar and hiss carry the sound between them; the
- * tone only colours it.
+ * tone only colors it.
  */
 export default class JetEngineSound {
   private readonly spool: OscillatorNode;

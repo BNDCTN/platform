@@ -207,6 +207,117 @@ Three constraints the physics layer cannot check for you:
 
 Shapes available: `createBoxBody`, `createCompoundBoxBody`, `createConvexHullBody`.
 
+`createCompoundBoxBody` takes a list of parts under the root and gives each one
+its own box, laid along **that part's own axes**: a crate turned 30° within the
+root gets a box turned 30°, not the wider world-aligned box around it. Each box
+is measured from the part's mesh vertices, so scale is already in it.
+`createBoxBody` still measures one world-aligned box, so its source should sit
+square to the world.
+
+### A character on foot
+
+A walker is a dynamic box that must never tip over and a camera that rides it.
+`lockRotation` freezes the body's turning whatever hits it; `FirstPersonRig`
+looks with the mouse and keeps the camera at an eye offset above the body.
+
+```ts
+this.body = this.trackBody(
+  this.physics,
+  this.physics.createBoxBody(
+    this.object3d,
+    { mass: 80, friction: 0, lockRotation: true, neverSleep: true, entity: this },
+    collider   // an invisible box mesh: the body is measured from it alone
+  )
+);
+```
+
+```ts
+ctx.cameras.setRig(
+  new FirstPersonRig(ctx.input, player.object3d, { eyeOffset, maxLookDownDegrees: 45 })
+);
+```
+
+Move it in `fixedUpdate` by setting the horizontal velocity from the camera's
+facing and leaving the vertical part to gravity. Turn `capturePointer` on so the
+mouse looks without a button held. Things to know:
+
+1. Friction 0, or the body hangs on any wall it runs along.
+2. The rig pins the eye to the body. A body moves only on fixed steps and a
+   drawn frame holds one, two or none of them, so the view advances unevenly
+   whenever the display is not at 60 Hz; the engine has no render interpolation.
+3. `Game.update` runs **before** `CameraSystem.update`, so the camera it reads is
+   the last frame's while the body has already stepped. Anything spawned
+   relative to the view (a round at a muzzle) must start from the body, not
+   from the camera position.
+4. A jump needs to know the walker is standing on something, and there is no
+   ray cast or contact normal to ask. Vertical speed answers it: in free fall
+   it changes by `g * dt` every step, so two steps running within half of that
+   of zero means something is holding the body up.
+5. Latch a one-shot press (`wasPressed`) in `update` and spend it in
+   `fixedUpdate`: a frame holds no fixed step, or several.
+
+### A character seen from above
+
+The same upright body, watched by `TopDownRig` and not ridden by it. The rig
+looks down from the south at a fixed tilt and never turns, so north (-z) stays at
+the top of the screen and the keys can push the body along the world's own axes.
+
+```ts
+ctx.cameras.setFieldOfView(35);     // narrow: walls stay near upright across the view
+const rig = new TopDownRig(walker.object3d, {
+  tiltDegrees: 55,                  // above the horizon; 90 looks straight down
+  distanceMeters: 26,
+  followLagSeconds: 0.2,
+  overview: { center: middleOfTheMap, distanceMeters: 70 },
+});
+ctx.cameras.setRig(rig);
+
+rig.isShowingOverview = ctx.input.isDown("overview");   // every frame
+```
+
+1. `lockRotation` means the collider never turns, whichever way the walker
+   faces. Give it a square footprint and turn only a child group that holds the
+   model.
+2. This rig eases toward its target, which also evens out a body that moves
+   only on fixed steps. The first-person rig cannot afford that; this one can,
+   because nothing is drawn relative to the camera.
+3. `Game.update` still runs before `CameraSystem.update`. A DOM label
+   projected through the camera trails the picture by a frame, so put anything
+   anchored in the world - a name, a stock gauge - into the scene as a mesh.
+   Only something that sits at the screen edge can be DOM.
+
+### An entity built from part tables
+
+A model does not have to be a file. `core/lowpoly/lowPoly.ts` describes one as a
+table of `Part`s - a shape, where it sits, its color - and `LowPolyObject` is
+the `GameObject` that turns such tables into meshes.
+
+```ts
+const LAMP: readonly Part[] = [
+  { shape: prism(6, 0.05, 1.2), at: [0, 0.6, 0], color: 0x555555, role: "solid" },
+  { shape: ball(0.18), at: [0, 1.3, 0], color: 0xfff2b0, role: "glow" },
+];
+
+export default class Lamp extends LowPolyObject {
+  public init(): void {
+    this.object3d.add(this.assemble(LAMP).root);
+  }
+}
+```
+
+`assemble` merges a table into at most three meshes by role: `solid` parts
+are what a collider is measured from, `glow` parts ignore the lights, the rest
+is `trim`. `scatter` draws many copies of one table in a single call, each
+with its own place, turn, height and tint. Colors live in the vertices and
+every entity shares one material, `this.paint`, so the tables stay the only
+place a model is described. For copies that move every frame, build the
+`InstancedMesh` yourself over `mergeParts(table)` and dispose of it in
+`dispose()`.
+
+Scatter from `seededRandom(seed)` in `core/seededRandom.ts`, never from
+`Math.random()`: a layout that reshuffles on every load cannot be tuned or
+checked against a screenshot. `between(random, low, high)` draws from a range.
+
 ### A trigger volume
 
 A trigger reports overlaps and pushes nothing. Bullet skips static-static pairs,
@@ -225,6 +336,49 @@ ctx.events.on("separation", ({ a, b }) => { /* left */ });
 Both events carry `PhysicsBody` pairs; `body.entity` is the back-reference to
 whoever owns it. `collision` fires once when a pair starts touching, not every
 step it stays in contact.
+
+A handler may park a body (`setBodyEnabled(body, false)`, a pool `release`). The
+step's collisions are gathered first and delivered once the walk over Bullet's
+contacts is over, so doing that loses nobody else's event. What it does end is
+the rest of that body's step: a collision still waiting that names a body
+parked or removed by an earlier handler is dropped, and no `separation` follows
+for it. A round that touched two things in one step therefore reports the first
+and is never handed to a handler after it retired.
+
+Destroying is different. It no longer upsets the walk either, but every other
+listener of the same event is still about to receive that body, freed. Note
+the entity and destroy it from the update pass, as the next recipe does.
+
+### A damageable entity
+
+`Health` is a component an entity owns, not a base class it extends — so an
+entity can carry two of them (shield and hull) or none at all.
+
+```ts
+export default class Turret extends GameObject {
+  public readonly health = new Health(3);
+
+  /** True only on the blow that killed it, so a caller reacts exactly once. */
+  public takeHit(damage: number): boolean {
+    const destroyed = this.health.damage(damage);
+    this.tintByCondition(this.health.fraction);
+    return destroyed;
+  }
+}
+```
+
+Destroy the wreck from the **update pass**, not from the collision handler: the
+same event is still on its way to every other listener, and they would be
+handed a body that has already been freed.
+
+```ts
+private onCollision = ({ a, b }: CollisionEvent): void => {
+  const victim = entityOf(a, Turret) ?? entityOf(b, Turret);
+  if (victim?.takeHit(1)) {
+    this.wrecked.push(victim);          // ctx.world.destroy(…) next frame
+  }
+};
+```
 
 ### A pooled entity (projectiles)
 
@@ -254,6 +408,15 @@ if (!shot) { /* pool empty — grow it or decline the shot */ }
 ```
 
 `acquire` is synchronous on purpose: an empty pool declines rather than stalling.
+
+Note the split: `recycle()` takes no arguments, because the pool hands the entity
+back before the caller can say where it should go. Anything gameplay-specific —
+where it starts, how fast it leaves — is a method of your own, called after
+`acquire` returns.
+
+**Fast projectiles need `continuousCollision`.** A round covering more than its
+target's thickness in one 1/60 step would otherwise pass straight through. Bullet
+sweeps it instead, and those swept contacts do reach `collision` normally.
 
 ### A lifetime without a pool
 
@@ -290,6 +453,29 @@ input.hasContext("driving")              // "is anyone at the controls?"
 An action that is not bound in any active context simply reads as released. Use
 that instead of a boolean somewhere that disables a subsystem.
 
+Mouse buttons bind like keys, through `MouseButtons` (`fire: [MouseButtons.left]`),
+and answer only for presses on the pointer surface.
+
+A menu drawn over the view covers that surface, so a click on it would be lost.
+Hand its root to `input.addClickablePanel(element)` (and to
+`removeClickablePanel` in `dispose`): presses on it then raise the same button
+actions, without starting a look or taking the cursor. The menu still owns no
+listener. It polls `input.wasPressed("click")` and asks the DOM which option the
+cursor is on with `option.matches(":hover")`, the same way it polls its keys.
+
+The mouse looks in one of two ways, chosen with `input.capturePointer(...)`:
+
+| | looks while | buttons | for |
+|---|---|---|---|
+| off (default) | the left button is held | left is spent on dragging | a view you glance around |
+| on | the cursor is captured | all free to bind | first person |
+
+With capture on, a click on the pointer surface takes the cursor and Escape gives
+it back; `input.isPointerCaptured` says which, so a HUD can tell the player to
+click. The click that takes the cursor is not reported as a press, and losing the
+cursor releases every held mouse button. A game that turns capture on turns it
+off again in `dispose`.
+
 ### A new engine event
 
 1. Add the payload and key to `core/events.ts`.
@@ -318,13 +504,19 @@ in `index.ts`. `load` receives the `EngineContext` — that is the only door int
 the engine. Spawn essentials with a failure that aborts, and decoration with a
 failure that only logs.
 
+The engine has no pause and no scene switching. A game that needs either does
+it itself: stop advancing its own state and swap the active input contexts to
+pause, destroy and respawn its own entities to start a level again. Menus are
+input too - bind their choices as actions in a context of their own, since a
+clickable button would need a listener outside `InputSystem`.
+
 ---
 
 ## 6. Invariants
 
 - One entity per file, one rigid body per entity.
 - No `any`. Ammo is typed in `typings/ammo.d.ts`; extend it there.
-- Everything is SI: metres, kilograms, newtons, seconds. Never introduce a scale factor.
+- Everything is SI: meters, kilograms, newtons, seconds. Never introduce a scale factor.
 - Cross-folder imports use `@/`; relative `./` only within a folder.
 - Never `addEventListener` outside `InputSystem` / `DomHost`.
 

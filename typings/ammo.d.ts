@@ -87,6 +87,8 @@ declare module "ammo.js" {
       constructor(info: btRigidBodyConstructionInfo);
       getMotionState(): btMotionState;
       setDamping(linear: number, angular: number): void;
+      /** Per-axis share of any torque or angular impulse the body accepts; zero freezes that axis. */
+      setAngularFactor(factor: btVector3): void;
       setLinearVelocity(velocity: btVector3): void;
       getLinearVelocity(): btVector3;
       setAngularVelocity(velocity: btVector3): void;
