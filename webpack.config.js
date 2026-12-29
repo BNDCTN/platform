@@ -1,9 +1,8 @@
-const webpack = require("webpack");
 const path = require("path");
 const CopyWebpackPlugin = require("copy-webpack-plugin");
 
 const config = {
-  entry: ["react-hot-loader/patch", "./src/index.ts"],
+  entry: "./src/index.ts",
   output: {
     path: path.resolve(__dirname, "dist"),
     filename: "bundle.js",
@@ -11,40 +10,37 @@ const config = {
   module: {
     rules: [
       {
-        test: /\.ts(x)?$/,
+        test: /\.ts$/,
         loader: "ts-loader",
         exclude: /node_modules/,
       },
       {
-        test: /\.(js|jsx)$/,
-        use: "babel-loader",
-        exclude: /node_modules/,
+        test: /\.(fbx|hdr|jpe?g|png)$/i,
+        type: "asset/resource",
+        generator: {
+          filename: "assets/[name].[contenthash:8][ext]",
+        },
       },
     ],
   },
   resolve: {
-    extensions: [".tsx", ".ts", ".js", ".jsx"],
+    extensions: [".ts", ".js"],
     alias: {
-      "react-dom": "@hot-loader/react-dom",
+      "@": path.resolve(__dirname, "src"),
     },
     fallback: {
       fs: false,
-      path: false, // ammo.js seems to also use path
+      path: false, // ammo.js probes for node's path module
     },
   },
   devServer: {
-    contentBase: "dist",
+    static: false,
   },
   plugins: [
-    new webpack.HotModuleReplacementPlugin(),
     new CopyWebpackPlugin({
       patterns: [
         {
           from: path.resolve(__dirname, "public"),
-        },
-        {
-          from: path.resolve(__dirname, "src/models"),
-          to: path.resolve(__dirname, "dist/models"),
         },
       ],
     }),

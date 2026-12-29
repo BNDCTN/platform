@@ -1,0 +1,238 @@
+import * as THREE from "three";
+import Ammo from "ammo.js";
+import System from "./System";
+import PhysicsBody from "./PhysicsBody";
+import { BuiltShape, buildBoxShape, buildCompoundBoxShape, buildConvexHullShape } from "./shapes";
+import EventBus from "@/core/EventBus";
+import type { EngineEvents } from "@/core/events";
+import type GameObject from "@/core/GameObject";
+
+const DISABLE_DEACTIVATION = 4;
+/** Numeric contact-pair key base; supports up to this many bodies. */
+const PAIR_KEY_BASE = 100000;
+
+export interface BodyOptions {
+  /** 0 (default) = static body. */
+  mass?: number;
+  friction?: number;
+  restitution?: number;
+  linearDamping?: number;
+  angularDamping?: number;
+  /** Keeps the body always simulated - for player vehicles that apply forces while at rest. */
+  neverSleep?: boolean;
+  /** Back-reference delivered with collision events. */
+  entity?: GameObject;
+}
+
+/**
+ * Owns the dynamics world: body lifecycle, fixed-step simulation, transform
+ * sync and contact events. Shape construction lives in ./shapes.
+ *
+ * Bodies must be created on an entity's root object (world transform == local),
+ * positioned before creation and unrotated at creation time.
+ */
+export default class PhysicsSystem extends System {
+  private readonly configuration = new Ammo.btDefaultCollisionConfiguration();
+  private readonly dispatcher = new Ammo.btCollisionDispatcher(this.configuration);
+  private readonly broadphase = new Ammo.btDbvtBroadphase();
+  private readonly solver = new Ammo.btSequentialImpulseConstraintSolver();
+  private readonly world = new Ammo.btDiscreteDynamicsWorld(
+    this.dispatcher,
+    this.broadphase,
+    this.solver,
+    this.configuration
+  );
+
+  private readonly scratchTransform = new Ammo.btTransform();
+  private readonly bodies: PhysicsBody[] = [];
+  private readonly bodiesByPtr = new Map<number, PhysicsBody>();
+  // two persistent sets swapped each step so contact tracking allocates nothing per frame
+  private touchingPairs = new Set<number>();
+  private previousTouchingPairs = new Set<number>();
+  private nextBodyId = 1;
+
+  constructor(private readonly events: EventBus<EngineEvents>) {
+    super();
+  }
+
+  public setGravity(gravity: THREE.Vector3): void {
+    const vector = new Ammo.btVector3(gravity.x, gravity.y, gravity.z);
+    this.world.setGravity(vector);
+    Ammo.destroy(vector);
+  }
+
+  public step(fixedDeltaSeconds: number): void {
+    // maxSubSteps = 0: step exactly this delta; the accumulator lives in Time
+    this.world.stepSimulation(fixedDeltaSeconds, 0);
+    this.syncTransforms();
+    this.emitNewContacts();
+  }
+
+  public createBoxBody(
+    object3d: THREE.Object3D,
+    options: BodyOptions = {},
+    // pass a child here to collide with just that part (e.g. a turbine tower without its blades)
+    boundsSource: THREE.Object3D = object3d
+  ): PhysicsBody {
+    return this.addBody(object3d, buildBoxShape(object3d, boundsSource), options);
+  }
+
+  public createCompoundBoxBody(
+    root: THREE.Object3D,
+    boundsSources: THREE.Object3D[],
+    options: BodyOptions = {}
+  ): PhysicsBody {
+    return this.addBody(root, buildCompoundBoxShape(root, boundsSources), options);
+  }
+
+  public createConvexHullBody(root: THREE.Object3D, options: BodyOptions = {}): PhysicsBody {
+    return this.addBody(root, buildConvexHullShape(root), options);
+  }
+
+  public removeBody(body: PhysicsBody): void {
+    const index = this.bodies.indexOf(body);
+    if (index === -1) {
+      return;
+    }
+    this.bodies.splice(index, 1);
+    this.bodiesByPtr.delete(body.native.ptr);
+    this.world.removeRigidBody(body.native);
+    Ammo.destroy(body.native);
+    Ammo.destroy(body.motionState);
+    Ammo.destroy(body.shape);
+    body.childShapes.forEach((childShape) => Ammo.destroy(childShape));
+  }
+
+  public dispose(): void {
+    [...this.bodies].forEach((body) => this.removeBody(body));
+    Ammo.destroy(this.scratchTransform);
+    Ammo.destroy(this.world);
+    Ammo.destroy(this.solver);
+    Ammo.destroy(this.broadphase);
+    Ammo.destroy(this.dispatcher);
+    Ammo.destroy(this.configuration);
+  }
+
+  private addBody(
+    object3d: THREE.Object3D,
+    builtShape: BuiltShape,
+    options: BodyOptions
+  ): PhysicsBody {
+    const { mass = 0, entity } = options;
+    const { shape, children } = builtShape;
+
+    const motionState = this.createMotionState(object3d);
+    const native = this.createRigidBody(shape, motionState, mass);
+    this.applyBodyOptions(native, options);
+
+    this.world.addRigidBody(native);
+    const body = new PhysicsBody(
+      this.nextBodyId++,
+      native,
+      shape,
+      children,
+      motionState,
+      object3d,
+      mass,
+      entity
+    );
+    this.bodies.push(body);
+    this.bodiesByPtr.set(native.ptr, body);
+    return body;
+  }
+
+  private createMotionState(object3d: THREE.Object3D): Ammo.btDefaultMotionState {
+    object3d.updateMatrixWorld(true);
+    const position = object3d.getWorldPosition(new THREE.Vector3());
+    const rotation = object3d.getWorldQuaternion(new THREE.Quaternion());
+
+    const origin = new Ammo.btVector3(position.x, position.y, position.z);
+    const quaternion = new Ammo.btQuaternion(rotation.x, rotation.y, rotation.z, rotation.w);
+    const transform = new Ammo.btTransform();
+    transform.setIdentity();
+    transform.setOrigin(origin);
+    transform.setRotation(quaternion);
+    const motionState = new Ammo.btDefaultMotionState(transform);
+
+    Ammo.destroy(origin);
+    Ammo.destroy(quaternion);
+    Ammo.destroy(transform);
+    return motionState;
+  }
+
+  private createRigidBody(
+    shape: Ammo.btCollisionShape,
+    motionState: Ammo.btMotionState,
+    mass: number
+  ): Ammo.btRigidBody {
+    const inertia = new Ammo.btVector3(0, 0, 0);
+    if (mass > 0) {
+      shape.calculateLocalInertia(mass, inertia);
+    }
+    const info = new Ammo.btRigidBodyConstructionInfo(mass, motionState, shape, inertia);
+    const native = new Ammo.btRigidBody(info);
+    Ammo.destroy(info);
+    Ammo.destroy(inertia);
+    return native;
+  }
+
+  private applyBodyOptions(native: Ammo.btRigidBody, options: BodyOptions): void {
+    const {
+      mass = 0,
+      friction,
+      restitution,
+      linearDamping = 0,
+      angularDamping = 0,
+      neverSleep = false,
+    } = options;
+
+    if (mass > 0 && neverSleep) {
+      native.setActivationState(DISABLE_DEACTIVATION);
+    }
+    if (friction !== undefined) {
+      native.setFriction(friction);
+    }
+    if (restitution !== undefined) {
+      native.setRestitution(restitution);
+    }
+    native.setDamping(linearDamping, angularDamping);
+  }
+
+  private syncTransforms(): void {
+    for (const body of this.bodies) {
+      if (body.mass === 0) {
+        continue;
+      }
+      body.motionState.getWorldTransform(this.scratchTransform);
+      const origin = this.scratchTransform.getOrigin();
+      const rotation = this.scratchTransform.getRotation();
+      body.object3d.position.set(origin.x(), origin.y(), origin.z());
+      body.object3d.quaternion.set(rotation.x(), rotation.y(), rotation.z(), rotation.w());
+    }
+  }
+
+  private emitNewContacts(): void {
+    const current = this.previousTouchingPairs;
+    current.clear();
+
+    for (let i = 0; i < this.dispatcher.getNumManifolds(); i++) {
+      const manifold = this.dispatcher.getManifoldByIndexInternal(i);
+      if (manifold.getNumContacts() === 0) {
+        continue;
+      }
+      const a = this.bodiesByPtr.get(manifold.getBody0().ptr);
+      const b = this.bodiesByPtr.get(manifold.getBody1().ptr);
+      if (!a || !b) {
+        continue;
+      }
+      const key = a.id < b.id ? a.id * PAIR_KEY_BASE + b.id : b.id * PAIR_KEY_BASE + a.id;
+      current.add(key);
+      if (!this.touchingPairs.has(key)) {
+        this.events.emit("collision", { a, b });
+      }
+    }
+
+    this.previousTouchingPairs = this.touchingPairs;
+    this.touchingPairs = current;
+  }
+}

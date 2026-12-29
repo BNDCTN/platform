@@ -1,0 +1,234 @@
+import * as THREE from "three";
+import { GUI } from "dat.gui";
+import Game from "@/core/Game";
+import EngineContext from "@/core/EngineContext";
+import GameObject from "@/core/GameObject";
+import ChaseRig from "@/core/systems/rigs/ChaseRig";
+import FreeFlyRig from "@/core/systems/rigs/FreeFlyRig";
+import type { CollisionEvent } from "@/core/events";
+import FlightHud from "./ui/FlightHud";
+import F16 from "./F16";
+import FlightModel from "./FlightModel";
+import Sky from "./environment/Sky";
+import Lights from "./environment/Lights";
+import Carrier from "./environment/Carrier";
+import WaterSurface from "./environment/WaterSurface";
+import WindTurbine from "./environment/WindTurbine";
+import Crate from "./environment/Crate";
+import { DECK_LENGTH, DECK_TOP_Y } from "./deckLayout";
+import { FLIGHT_BINDINGS, FLIGHT_GRAVITY_Y } from "./constants";
+
+// offshore wind farm, well left of the takeoff line
+const TURBINE_POSITIONS = [
+  new THREE.Vector3(-150, 0, -450),
+  new THREE.Vector3(100, 0, -500),
+  new THREE.Vector3(350, 0, -460),
+  new THREE.Vector3(600, 0, -520),
+];
+
+/** Crate wall standing on the deck at the end of the runway. */
+const CRATE_WALL = {
+  x: DECK_LENGTH / 2 - 25,
+  crateSize: 12,
+  columns: 6,
+  rows: 5,
+  crateMass: 1.5,
+};
+
+const WARNING_SECONDS = 1.5;
+// spawn settle and gentle deck contact stay silent; only forceful impacts warn
+const CONTACT_WARNING_MIN_SPEED = 100;
+
+const CHASE_HEIGHT_RATIO = 0.3;
+const SCENE_EXPOSURE = 0.7;
+
+/** Numeric FlightModel fields, so a typo in the GUI table fails to compile. */
+type FlightModelTunable = {
+  [K in keyof FlightModel]: FlightModel[K] extends number ? K : never;
+}[keyof FlightModel];
+
+const FLIGHT_TUNABLES: ReadonlyArray<{ key: FlightModelTunable; min: number; max: number }> = [
+  { key: "maxThrust", min: 0, max: 10000 },
+  { key: "liftCoefficient", min: 0, max: 0.2 },
+  { key: "maxLift", min: 0, max: 20000 },
+  { key: "dragCoefficient", min: 0, max: 0.1 },
+  { key: "crossDragCoefficient", min: 0, max: 0.3 },
+  { key: "aoaLiftSlope", min: 0, max: 6 },
+  { key: "pitchTorque", min: 0, max: 300000 },
+  { key: "rollTorque", min: 0, max: 300000 },
+  { key: "yawTorque", min: 0, max: 300000 },
+  { key: "fullAuthoritySpeed", min: 50, max: 400 },
+  { key: "weathervaneTorque", min: 0, max: 2000 },
+  { key: "maxLoadFactor", min: 1, max: 6 },
+  { key: "throttleChangePerSecond", min: 0, max: 1 },
+  { key: "throttleDecayPerSecond", min: 0, max: 1 },
+];
+
+type CameraMode = "chase" | "free";
+
+export default class FlightGame implements Game {
+  private readonly gui = new GUI();
+  private readonly hud = new FlightHud();
+  private readonly cameraOptions: { mode: CameraMode; distance: number } = {
+    mode: "chase",
+    distance: 190,
+  };
+
+  private f16?: F16;
+  private chaseRig?: ChaseRig;
+  private offCollision?: () => void;
+  private warningTimer = 0;
+  private lastThrottlePercent?: number;
+
+  public async load(ctx: EngineContext): Promise<void> {
+    ctx.renderer.setToneMapping(THREE.ACESFilmicToneMapping, SCENE_EXPOSURE);
+    ctx.physics.setGravity(new THREE.Vector3(0, FLIGHT_GRAVITY_Y, 0));
+    ctx.input.bindAll(FLIGHT_BINDINGS);
+
+    // spawned first: its sunDirection drives the light, shadows, and water glare
+    const sky = await ctx.world.spawn(new Sky(ctx.world.scene));
+    await this.spawnEssentials(ctx, sky.sunDirection);
+    await this.spawnScenery(ctx);
+
+    this.setCamera(ctx, this.cameraOptions.mode);
+    this.buildGui(ctx);
+    this.offCollision = ctx.events.on("collision", this.onCollision);
+  }
+
+  public update(deltaSeconds: number): void {
+    this.updateInstruments();
+    this.expireWarning(deltaSeconds);
+  }
+
+  public dispose(ctx: EngineContext): void {
+    this.offCollision?.();
+    this.gui.destroy();
+    this.hud.dispose();
+    ctx.cameras.setRig(undefined);
+  }
+
+  /** Without these the world is not flyable, so a failure aborts the load. */
+  private async spawnEssentials(ctx: EngineContext, sunDirection: THREE.Vector3): Promise<void> {
+    const [f16] = await Promise.all([
+      ctx.world.spawn(new F16(ctx.physics, ctx.assets, ctx.input)),
+      ctx.world.spawn(new Carrier(ctx.physics)),
+      ctx.world.spawn(new WaterSurface(ctx.assets, ctx.physics, sunDirection)),
+      ctx.world.spawn(new Lights(sunDirection)),
+    ]);
+    this.f16 = f16;
+  }
+
+  /** Decoration: losing one prop costs a prop, not the session. */
+  private async spawnScenery(ctx: EngineContext): Promise<void> {
+    const props: Promise<GameObject>[] = [
+      ...TURBINE_POSITIONS.map((position) =>
+        ctx.world.spawn(new WindTurbine(ctx.physics, position))
+      ),
+      ...crateWallPositions().map((position) =>
+        ctx.world.spawn(
+          new Crate(ctx.physics, position, CRATE_WALL.crateSize, CRATE_WALL.crateMass)
+        )
+      ),
+    ];
+
+    await Promise.all(
+      props.map((spawn) =>
+        spawn.catch((error) => console.error("Scenery prop failed to load:", error))
+      )
+    );
+  }
+
+  private updateInstruments(): void {
+    if (!this.f16) {
+      return;
+    }
+    const throttlePercent = Math.round(this.f16.throttle * 100);
+    if (throttlePercent !== this.lastThrottlePercent) {
+      this.lastThrottlePercent = throttlePercent;
+      this.hud.setInfo(`THR ${throttlePercent}%`);
+    }
+
+    const attitude = this.f16.getAttitude();
+    this.hud.setHeading(attitude.headingDegrees);
+    this.hud.setAttitude(attitude.pitchDegrees, attitude.rollDegrees);
+    this.hud.setAltitude(this.f16.altitude);
+    this.hud.setSpeed(this.f16.speed);
+  }
+
+  private expireWarning(deltaSeconds: number): void {
+    if (this.warningTimer <= 0) {
+      return;
+    }
+    this.warningTimer -= deltaSeconds;
+    if (this.warningTimer <= 0) {
+      this.hud.setWarning("");
+    }
+  }
+
+  private onCollision = ({ a, b }: CollisionEvent): void => {
+    const plane = this.f16;
+    if (!plane || (a.entity !== plane && b.entity !== plane)) {
+      return;
+    }
+    if (plane.speed < CONTACT_WARNING_MIN_SPEED) {
+      return;
+    }
+    this.warningTimer = WARNING_SECONDS;
+    this.hud.setWarning("CONTACT");
+  };
+
+  private setCamera(ctx: EngineContext, mode: CameraMode): void {
+    const chasePossible = mode === "chase" && this.f16;
+    if (chasePossible && this.f16) {
+      this.chaseRig = new ChaseRig(this.f16.object3d, {
+        distanceBehind: this.cameraOptions.distance,
+        heightAbove: this.cameraOptions.distance * CHASE_HEIGHT_RATIO,
+      });
+      ctx.cameras.setRig(this.chaseRig);
+    } else {
+      this.chaseRig = undefined;
+      ctx.cameras.setRig(new FreeFlyRig(ctx.input));
+    }
+    // the spectator camera borrows the plane's WASD keys
+    this.hud.setCrosshairVisible(!chasePossible);
+    if (this.f16) {
+      this.f16.controlsEnabled = Boolean(chasePossible);
+    }
+  }
+
+  private buildGui(ctx: EngineContext): void {
+    if (this.f16) {
+      const flightModel = this.f16.flightModel;
+      const flight = this.gui.addFolder("Flight model");
+      FLIGHT_TUNABLES.forEach(({ key, min, max }) => flight.add(flightModel, key, min, max));
+      flight.open();
+    }
+
+    // always available: without the F16 the free camera is the only way to look around
+    const camera = this.gui.addFolder("Camera");
+    camera
+      .add(this.cameraOptions, "mode", ["chase", "free"])
+      .onChange((mode: CameraMode) => this.setCamera(ctx, mode));
+    camera.add(this.cameraOptions, "distance", 140, 400).onChange((distance: number) => {
+      if (this.chaseRig) {
+        this.chaseRig.distanceBehind = distance;
+        this.chaseRig.heightAbove = distance * CHASE_HEIGHT_RATIO;
+      }
+    });
+    camera.open();
+  }
+}
+
+/** Rows stacked upward from the deck, columns centered on the runway. */
+function crateWallPositions(): THREE.Vector3[] {
+  const { x, crateSize, columns, rows } = CRATE_WALL;
+  return Array.from({ length: rows * columns }, (_unused, index) => {
+    const row = Math.floor(index / columns);
+    const column = index % columns;
+    return new THREE.Vector3(
+      x,
+      DECK_TOP_Y + crateSize / 2 + row * crateSize,
+      (column - (columns - 1) / 2) * crateSize
+    );
+  });
+}

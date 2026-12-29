@@ -1,6 +1,9 @@
 {
   "compilerOptions": {
     "baseUrl": "src",
+    "paths": {
+      "@/*": ["*"]
+    },
     "outDir": "dist",
     "sourceMap": true,
     "strict": true,
@@ -8,10 +11,9 @@
     "noImplicitAny": true,
     "module": "ESNext",
     "moduleResolution": "node",
-    "experimentalDecorators": true,
     "target": "es6",
-    "allowJs": true,
-    "jsx": "react",
+    "skipLibCheck": true,
+    "types": []
   },
   "include": [
     "typings/**/*",
