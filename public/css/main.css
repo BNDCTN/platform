@@ -322,3 +322,110 @@ canvas {
     text-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
     pointer-events: none;
 }
+
+.shooter-readout {
+    position: absolute;
+    top: 64px;
+    left: 14px;
+    /* the shooter's sky is bright, where the flight HUD's green is lost */
+    color: #ffffff;
+    background: rgba(18, 38, 58, 0.62);
+}
+
+.shooter-hint {
+    position: absolute;
+    bottom: 12%;
+    left: 50%;
+    transform: translateX(-50%);
+    color: #ffffff;
+    background: rgba(18, 38, 58, 0.62);
+}
+.shooter-hint[hidden] {
+    display: none;
+}
+
+/* shooter crosshair: a dot and four ticks that --bloom pushes apart as it fires */
+.crosshair {
+    --bloom: 0px;
+    --gap: 7px;
+    --tick-length: 9px;
+    --tick-width: 2px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+    /* a dark edge all round, so white reads on the sky as well as on the grass */
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.95)) drop-shadow(0 0 2px rgba(0, 0, 0, 0.5));
+}
+.crosshair-dot {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    margin: -2px 0 0 -2px;
+    border-radius: 50%;
+    background: #ffffff;
+}
+.crosshair-tick {
+    position: absolute;
+    background: #ffffff;
+    border-radius: 1px;
+}
+.crosshair-tick.is-top,
+.crosshair-tick.is-bottom {
+    left: calc(var(--tick-width) / -2);
+    width: var(--tick-width);
+    height: var(--tick-length);
+}
+.crosshair-tick.is-left,
+.crosshair-tick.is-right {
+    top: calc(var(--tick-width) / -2);
+    width: var(--tick-length);
+    height: var(--tick-width);
+}
+.crosshair-tick.is-top {
+    bottom: calc(var(--gap) + var(--bloom));
+}
+.crosshair-tick.is-bottom {
+    top: calc(var(--gap) + var(--bloom));
+}
+.crosshair-tick.is-left {
+    right: calc(var(--gap) + var(--bloom));
+}
+.crosshair-tick.is-right {
+    left: calc(var(--gap) + var(--bloom));
+}
+
+/* hit marker: four diagonal strokes, the middle left open for the dot */
+.crosshair-hit {
+    --stroke: #ffffff;
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    margin: -15px 0 0 -15px;
+    opacity: 0;
+    transform: rotate(45deg);
+}
+.crosshair-hit.is-kill {
+    --stroke: #ff5544;
+}
+.crosshair-hit:before,
+.crosshair-hit:after {
+    content: "";
+    position: absolute;
+}
+.crosshair-hit:before {
+    top: 14px;
+    left: 0;
+    width: 30px;
+    height: 2px;
+    background: linear-gradient(to right, var(--stroke) 0 9px, transparent 9px 21px, var(--stroke) 21px);
+}
+.crosshair-hit:after {
+    top: 0;
+    left: 14px;
+    width: 2px;
+    height: 30px;
+    background: linear-gradient(to bottom, var(--stroke) 0 9px, transparent 9px 21px, var(--stroke) 21px);
+}
