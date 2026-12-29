@@ -2,10 +2,17 @@ import System from "./System";
 
 export type ActionBindings = Record<string, ReadonlyArray<string>>;
 
+/**
+ * Actions live in named contexts, and only the active ones answer. Two modes
+ * can then claim the same physical keys without a flag somewhere deciding who
+ * really meant it - an unbound action simply reads as released.
+ */
+
 export default class InputSystem extends System {
   private readonly pressedKeyCodes = new Set<string>();
   private readonly newlyPressedKeyCodes = new Set<string>();
-  private readonly bindings = new Map<string, ReadonlyArray<string>>();
+  private readonly contexts = new Map<string, ActionBindings>();
+  private activeContexts: ReadonlyArray<string> = [];
   private accumulatedMouseDeltaX = 0;
   private accumulatedMouseDeltaY = 0;
   private isDraggingView = false;
@@ -29,7 +36,8 @@ export default class InputSystem extends System {
     this.pointerSurface = undefined;
     this.pressedKeyCodes.clear();
     this.newlyPressedKeyCodes.clear();
-    this.bindings.clear();
+    this.contexts.clear();
+    this.activeContexts = [];
   }
 
   /** Drag-look starts only on this element (the render view), not on other page canvases. */
@@ -39,31 +47,28 @@ export default class InputSystem extends System {
     element.addEventListener("mousedown", this.onMouseDown);
   }
 
-  public bind(action: string, keyCodes: ReadonlyArray<string>): void {
-    this.bindings.set(action, keyCodes);
+  public defineContext(name: string, bindings: ActionBindings): void {
+    // copied so adding or dropping an action on the caller's object cannot rebind
+    // a live context; the key arrays are ReadonlyArray, so they need no copy
+    this.contexts.set(name, { ...bindings });
   }
 
-  public bindAll(bindings: ActionBindings): void {
-    for (const action of Object.keys(bindings)) {
-      this.bind(action, bindings[action]);
-    }
+  /** Replaces the active set; an action bound in any of them answers. */
+  public useContexts(...names: ReadonlyArray<string>): void {
+    this.activeContexts = names;
+  }
+
+  public hasContext(name: string): boolean {
+    return this.activeContexts.includes(name);
   }
 
   public isDown(action: string): boolean {
-    const keyCodes = this.bindings.get(action);
-    if (!keyCodes) {
-      return false;
-    }
-    return keyCodes.some((keyCode) => this.pressedKeyCodes.has(keyCode));
+    return this.isAnyKeyIn(this.pressedKeyCodes, action);
   }
 
   /** True only on the frame the action went down - for one-shot commands. */
   public wasPressed(action: string): boolean {
-    const keyCodes = this.bindings.get(action);
-    if (!keyCodes) {
-      return false;
-    }
-    return keyCodes.some((keyCode) => this.newlyPressedKeyCodes.has(keyCode));
+    return this.isAnyKeyIn(this.newlyPressedKeyCodes, action);
   }
 
   public axis(positiveAction: string, negativeAction: string): number {
@@ -83,6 +88,16 @@ export default class InputSystem extends System {
     this.newlyPressedKeyCodes.clear();
     this.accumulatedMouseDeltaX = 0;
     this.accumulatedMouseDeltaY = 0;
+  }
+
+  private isAnyKeyIn(keyCodes: ReadonlySet<string>, action: string): boolean {
+    for (const name of this.activeContexts) {
+      const bound = this.contexts.get(name)?.[action];
+      if (bound?.some((keyCode) => keyCodes.has(keyCode))) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {

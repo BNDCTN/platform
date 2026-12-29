@@ -5,11 +5,21 @@ import System from "./System";
 
 type LoadedAsset = THREE.Texture | THREE.Group;
 
-/** A URL is fetched once and cached - repeat loads share the same instance, so clone models placed more than once. */
+/** A URL is fetched once and cached; `instantiateModel` hands out copies of it. */
 export default class AssetSystem extends System {
   private readonly cache = new Map<string, Promise<unknown>>();
   private readonly loadedAssets: LoadedAsset[] = [];
 
+  /**
+   * A private copy of the cached model. Cloning shares geometries and
+   * materials, so the copy is cheap; what it buys is a hierarchy the caller may
+   * scale, move and parent without every other user of the asset following.
+   */
+  public async instantiateModel(url: string): Promise<THREE.Group> {
+    return (await this.loadModel(url)).clone();
+  }
+
+  /** The shared instance. Placing it in a scene claims it - use `instantiateModel` instead. */
   public loadModel(url: string): Promise<THREE.Group> {
     return this.loadCached(url, () => new FBXLoader().loadAsync(url) as Promise<THREE.Group>);
   }

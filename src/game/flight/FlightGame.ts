@@ -17,7 +17,13 @@ import WaterSurface from "./environment/WaterSurface";
 import WindTurbine from "./environment/WindTurbine";
 import Crate from "./environment/Crate";
 import { DECK_BOW_X, DECK_TOP_Y } from "./deckLayout";
-import { FLIGHT_BINDINGS, FLIGHT_GRAVITY_Y } from "./constants";
+import {
+  FLIGHT_CONTEXT,
+  FLIGHT_GRAVITY_Y,
+  GLOBAL_CONTEXT,
+  INPUT_CONTEXTS,
+  SPECTATOR_CONTEXT,
+} from "./constants";
 import { toKilometresPerHour } from "./units";
 
 // offshore wind farm, well off the port beam
@@ -90,7 +96,10 @@ export default class FlightGame implements Game {
     ctx.renderer.setToneMapping(THREE.ACESFilmicToneMapping, SCENE_EXPOSURE);
     ctx.cameras.setClipPlanes(CAMERA_NEAR, CAMERA_FAR);
     ctx.physics.setGravity(new THREE.Vector3(0, FLIGHT_GRAVITY_Y, 0));
-    ctx.input.bindAll(FLIGHT_BINDINGS);
+
+    Object.entries(INPUT_CONTEXTS).forEach(([name, bindings]) =>
+      ctx.input.defineContext(name, bindings)
+    );
 
     // spawned first: its sunDirection drives the light, shadows, and water glare
     const sky = await ctx.world.spawn(new Sky(ctx.world.scene));
@@ -220,11 +229,9 @@ export default class FlightGame implements Game {
       this.chaseRig = undefined;
       ctx.cameras.setRig(new FreeFlyRig(ctx.input));
     }
-    // the spectator camera borrows the plane's WASD keys
+    // the spectator camera claims the same WASD keys, so only one context is live
+    ctx.input.useContexts(GLOBAL_CONTEXT, chasePossible ? FLIGHT_CONTEXT : SPECTATOR_CONTEXT);
     this.hud.setCrosshairVisible(!chasePossible);
-    if (this.f16) {
-      this.f16.controlsEnabled = Boolean(chasePossible);
-    }
   }
 
   private buildGui(ctx: EngineContext): void {

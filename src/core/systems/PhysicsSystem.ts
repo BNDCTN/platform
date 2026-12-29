@@ -7,7 +7,10 @@ import EventBus from "@/core/EventBus";
 import type { EngineEvents } from "@/core/events";
 import type GameObject from "@/core/GameObject";
 
+/** An activation state. Shares its value with the flag below by coincidence, not by meaning. */
 const DISABLE_DEACTIVATION = 4;
+/** btCollisionObject::CF_NO_CONTACT_RESPONSE - a collision flag: overlaps are reported, nothing is pushed. */
+const NO_CONTACT_RESPONSE = 4;
 /** Numeric contact-pair key base; supports up to this many bodies. */
 const PAIR_KEY_BASE = 100000;
 
@@ -25,6 +28,12 @@ export interface BodyOptions {
    * Needed once a body can travel more than its own size in one fixed step.
    */
   continuousCollision?: { motionThreshold: number; sphereRadius: number };
+  /**
+   * Reports overlaps without blocking anything, for arrestor wires, catapults
+   * and hit zones. Bullet skips static-static pairs, so a trigger only sees
+   * bodies with mass.
+   */
+  trigger?: boolean;
   /** Back-reference delivered with collision events. */
   entity?: GameObject;
 }
@@ -52,6 +61,8 @@ export default class PhysicsSystem extends System {
   private readonly scratchVector = new Ammo.btVector3(0, 0, 0);
   private readonly bodies: PhysicsBody[] = [];
   private readonly bodiesByPtr = new Map<number, PhysicsBody>();
+  // separation events arrive as a pair key, which decodes to two ids
+  private readonly bodiesById = new Map<number, PhysicsBody>();
   // two persistent sets swapped each step so contact tracking allocates nothing per frame
   private touchingPairs = new Set<number>();
   private previousTouchingPairs = new Set<number>();
@@ -119,6 +130,27 @@ export default class PhysicsSystem extends System {
     body.object3d.quaternion.identity();
   }
 
+  /**
+   * Takes a body out of the simulation without destroying it, for an entity
+   * parked in a pool. One left in keeps falling, colliding and reporting
+   * contacts unseen, and its transform keeps overwriting the object's.
+   *
+   * Parking one that was touching something ends that contact, so a
+   * `separation` follows on the next step.
+   */
+  public setBodyEnabled(body: PhysicsBody, enabled: boolean): void {
+    if (body.enabled === enabled) {
+      return;
+    }
+    body.enabled = enabled;
+    if (enabled) {
+      this.world.addRigidBody(body.native);
+      body.native.activate();
+    } else {
+      this.world.removeRigidBody(body.native);
+    }
+  }
+
   public removeBody(body: PhysicsBody): void {
     const index = this.bodies.indexOf(body);
     if (index === -1) {
@@ -126,7 +158,10 @@ export default class PhysicsSystem extends System {
     }
     this.bodies.splice(index, 1);
     this.bodiesByPtr.delete(body.native.ptr);
-    this.world.removeRigidBody(body.native);
+    this.bodiesById.delete(body.id);
+    if (body.enabled) {
+      this.world.removeRigidBody(body.native);
+    }
     Ammo.destroy(body.native);
     Ammo.destroy(body.motionState);
     Ammo.destroy(body.shape);
@@ -169,6 +204,7 @@ export default class PhysicsSystem extends System {
     );
     this.bodies.push(body);
     this.bodiesByPtr.set(native.ptr, body);
+    this.bodiesById.set(body.id, body);
     return body;
   }
 
@@ -216,8 +252,12 @@ export default class PhysicsSystem extends System {
       angularDamping = 0,
       neverSleep = false,
       continuousCollision,
+      trigger = false,
     } = options;
 
+    if (trigger) {
+      native.setCollisionFlags(native.getCollisionFlags() | NO_CONTACT_RESPONSE);
+    }
     if (mass > 0 && neverSleep) {
       native.setActivationState(DISABLE_DEACTIVATION);
     }
@@ -236,7 +276,7 @@ export default class PhysicsSystem extends System {
 
   private syncTransforms(): void {
     for (const body of this.bodies) {
-      if (body.mass === 0) {
+      if (body.mass === 0 || !body.enabled) {
         continue;
       }
       body.motionState.getWorldTransform(this.scratchTransform);
@@ -268,7 +308,23 @@ export default class PhysicsSystem extends System {
       }
     }
 
+    this.emitSeparations(current);
     this.previousTouchingPairs = this.touchingPairs;
     this.touchingPairs = current;
+  }
+
+  /** Whatever was touching last step and is not in `current` has come apart. */
+  private emitSeparations(current: Set<number>): void {
+    for (const key of this.touchingPairs) {
+      if (current.has(key)) {
+        continue;
+      }
+      const a = this.bodiesById.get(Math.floor(key / PAIR_KEY_BASE));
+      const b = this.bodiesById.get(key % PAIR_KEY_BASE);
+      // a body removed while touching leaves a key that no longer resolves
+      if (a && b) {
+        this.events.emit("separation", { a, b });
+      }
+    }
   }
 }
