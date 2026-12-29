@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { F16_MASS, FLIGHT_GRAVITY_Y } from "./constants";
+import { EARTH_GRAVITY_MPS2 } from "./units";
 import type PhysicsBody from "@/core/systems/PhysicsBody";
 
 export interface FlightControls {
@@ -15,33 +17,95 @@ const FORWARD = new THREE.Vector3(1, 0, 0);
 const UP = new THREE.Vector3(0, 1, 0);
 const RIGHT = new THREE.Vector3(0, 0, 1);
 
+/** Published F-16C figures. Everything aerodynamic below is derived from these. */
+const REAL_F16 = {
+  massKg: 12000,
+  maxThrustNewtons: 131000,
+  /** Rotation speed on takeoff, ~250 km/h. */
+  rotationSpeedMps: 69,
+  /** Angle of attack held through the takeoff rotation. */
+  rotationAoaDegrees: 12,
+  /** Beyond this the wing stops making lift and starts making drag. */
+  stallAoaDegrees: 25,
+  /** Level top speed at sea level, ~1470 km/h. */
+  topSpeedMps: 408,
+  cruiseSpeedMps: 222,
+  maxLoadFactor: 9,
+  /** Idle to full thrust; a jet engine does not snap to power. */
+  spoolSecondsToFull: 3,
+};
+
+/**
+ * The parts no published figure pins down, fixed by flying the model and
+ * measuring. Control power is stated as a lever arm the aeroplane's weight acts
+ * through, and stability as a time constant.
+ */
+const TUNING = {
+  /** Induced drag as a share of parasitic drag, level flight at cruise. */
+  inducedShareAtCruise: 0.13,
+  /** A fuselage flying sideways is a flat plate, not a streamlined body. */
+  crossFlowDragRatio: 60,
+  pitchLeverMetres: 2.8,
+  /** Measured at about 300 deg/s peak, close to the real aircraft's roll rate. */
+  rollLeverMetres: 11.1,
+  /** The rudder only trims the nose; turns are flown with bank and pull. */
+  yawLeverMetres: 1.3,
+  stabilitySeconds: 0.1,
+  /** Engine spool-down once the throttle is released. */
+  throttleDecayPerSecond: 0.15,
+};
+
+const WEIGHT = F16_MASS * Math.abs(FLIGHT_GRAVITY_Y);
+const THRUST_TO_WEIGHT = REAL_F16.maxThrustNewtons / (REAL_F16.massKg * EARTH_GRAVITY_MPS2);
+const ROTATION_SPEED = REAL_F16.rotationSpeedMps;
+const TOP_SPEED = REAL_F16.topSpeedMps;
+const CRUISE_SPEED = REAL_F16.cruiseSpeedMps;
+const ROTATION_SIN = Math.sin(THREE.MathUtils.degToRad(REAL_F16.rotationAoaDegrees));
+const STALL_SIN = Math.sin(THREE.MathUtils.degToRad(REAL_F16.stallAoaDegrees));
+
+/**
+ * Lift is proportional to airspeed squared AND to the angle of attack, which is
+ * what makes g a consequence of flying rather than of a key being held. The
+ * slope is calibrated so the plane leaves the ground at the real rotation speed
+ * and rotation angle.
+ */
+const LIFT_SLOPE = WEIGHT / (ROTATION_SPEED * ROTATION_SPEED * ROTATION_SIN);
+/** Drag equals full thrust at the real top speed, which is what caps the plane. */
+const DRAG_COEFFICIENT = (WEIGHT * THRUST_TO_WEIGHT) / (TOP_SPEED * TOP_SPEED);
+/**
+ * Induced drag is the price of making lift: it grows with the square of lift
+ * and falls with the square of speed. That is why a hard turn bleeds energy,
+ * and why bleeding it slowly costs more than bleeding it fast.
+ */
+const INDUCED_DRAG_FACTOR =
+  (TUNING.inducedShareAtCruise * DRAG_COEFFICIENT * CRUISE_SPEED ** 4) / (WEIGHT * WEIGHT);
+
+/** Below this the airframe is standing still as far as the air is concerned. */
+const STATIONARY_SPEED = 0.1;
+
 export default class FlightModel {
-  public maxThrust = 4200;
-  public liftCoefficient = 0.09;
-  // acts as trim: keep slightly above weight (mass * gravity) - level-ish cruise,
-  // gentle climb after rotation; without a cap lift grows with v^2 forever
-  public maxLift = 3300;
-  public dragCoefficient = 0.028;
-  // flat-plate drag for crosswise airflow: sideways skids brake far harder than
-  // streamlined forward flight
-  public crossDragCoefficient = 0.08;
-  // angle-of-attack standin: lift dies once the plane skids ALONG its lift axis
-  // (knife-edge drift), grows when airflow comes from the belly side
-  public aoaLiftSlope = 3;
-  public pitchTorque = 90000;
-  public rollTorque = 90000;
-  // rudder only fine-tunes the nose; real turns are made by banking and pulling
-  public yawTorque = 18000;
-  // pulling the stick raises the angle of attack: lift up to this many times maxLift,
-  // which is what makes banked turns actually turn
-  public maxLoadFactor = 3;
-  // control surfaces reach full effect at this speed (dynamic-pressure scaling)
-  public fullAuthoritySpeed = 180;
-  // aerodynamic stability: how strongly the nose swings toward the velocity vector
-  public weathervaneTorque = 600;
-  public throttleChangePerSecond = 0.35;
-  // engine spools down on its own when the throttle key is released (pedal feel)
-  public throttleDecayPerSecond = 0.15;
+  public maxThrust = WEIGHT * THRUST_TO_WEIGHT;
+  public liftSlope = LIFT_SLOPE;
+  public dragCoefficient = DRAG_COEFFICIENT;
+  public inducedDragFactor = INDUCED_DRAG_FACTOR;
+  public crossDragCoefficient = DRAG_COEFFICIENT * TUNING.crossFlowDragRatio;
+  /** The airframe's structural ceiling; aerodynamics rarely reach it. */
+  public maxLoadFactor = REAL_F16.maxLoadFactor;
+
+  public pitchTorque = WEIGHT * TUNING.pitchLeverMetres;
+  public rollTorque = WEIGHT * TUNING.rollLeverMetres;
+  public yawTorque = WEIGHT * TUNING.yawLeverMetres;
+  /** Control surfaces reach full effect at rotation speed (dynamic-pressure scaling). */
+  public fullAuthoritySpeed = ROTATION_SPEED;
+  /**
+   * Static stability: the airflow pushes the nose back toward the velocity
+   * vector. It scales with speed, so at cruise it is what stops the pilot from
+   * forcing the fuselage far across its own flight path.
+   */
+  public weathervaneTorque = WEIGHT * TUNING.stabilitySeconds;
+
+  public throttleChangePerSecond = 1 / REAL_F16.spoolSecondsToFull;
+  public throttleDecayPerSecond = TUNING.throttleDecayPerSecond;
 
   private currentThrottle = 0;
 
@@ -53,6 +117,7 @@ export default class FlightModel {
   private readonly force = new THREE.Vector3();
   private readonly torque = new THREE.Vector3();
   private readonly torqueAxis = new THREE.Vector3();
+  private readonly rightDirection = new THREE.Vector3();
 
   public get throttle(): number {
     return this.currentThrottle;
@@ -81,21 +146,17 @@ export default class FlightModel {
     // a flat fall is a stall - no lift, no authority, the plane drops like metal
     const forwardAirspeed = Math.max(0, this.velocity.dot(this.forward));
 
-    const loadFactor = 1 + (this.maxLoadFactor - 1) * Math.max(0, controls.pitch);
-    let aoaFactor = 1;
-    if (speed > 1) {
-      const liftAxisAlignment = this.velocity.dot(this.up) / speed;
-      aoaFactor = THREE.MathUtils.clamp(1 - this.aoaLiftSlope * liftAxisAlignment, 0, 2.5);
-    }
-    const lift = Math.min(
-      this.liftCoefficient * forwardAirspeed * forwardAirspeed * aoaFactor,
-      this.maxLift * loadFactor
-    );
-    // induced drag: hard turns bleed speed
-    const dragMultiplier = 1 + 0.5 * (loadFactor - 1);
+    this.applyAerodynamicForces(body, speed, forwardAirspeed);
+    this.applyControlTorques(body, controls, rotation, speed, forwardAirspeed);
+  }
+
+  private applyAerodynamicForces(body: PhysicsBody, speed: number, forwardAirspeed: number): void {
+    const lift = this.liftAt(speed, forwardAirspeed);
+
     this.force.copy(this.forward).multiplyScalar(this.maxThrust * this.currentThrottle);
     this.force.addScaledVector(this.up, lift);
-    this.force.addScaledVector(this.velocity, -this.dragCoefficient * dragMultiplier * speed);
+    this.addDrag(speed, lift);
+
     const alongForward = this.velocity.dot(this.forward);
     this.sideVelocity.copy(this.velocity).addScaledVector(this.forward, -alongForward);
     this.force.addScaledVector(
@@ -103,23 +164,79 @@ export default class FlightModel {
       -this.crossDragCoefficient * this.sideVelocity.length()
     );
     body.applyForce(this.force);
+  }
 
-    const controlAuthority = Math.min(1, (forwardAirspeed / this.fullAuthoritySpeed) ** 2);
+  private applyControlTorques(
+    body: PhysicsBody,
+    controls: FlightControls,
+    rotation: THREE.Quaternion,
+    speed: number,
+    forwardAirspeed: number
+  ): void {
+    const authority = Math.min(1, (forwardAirspeed / this.fullAuthoritySpeed) ** 2);
+    const rightAxis = this.rightDirection.copy(RIGHT).applyQuaternion(rotation);
+
     this.torque
       .set(0, 0, 0)
-      .addScaledVector(
-        this.torqueAxis.copy(RIGHT).applyQuaternion(rotation),
-        this.pitchTorque * controlAuthority * controls.pitch
-      )
-      .addScaledVector(this.forward, this.rollTorque * controlAuthority * controls.roll)
+      .addScaledVector(rightAxis, this.pitchTorque * authority * controls.pitch)
+      .addScaledVector(this.forward, this.rollTorque * authority * controls.roll)
       // positive torque about up yaws left, hence the sign flip
-      .addScaledVector(this.up, -this.yawTorque * controlAuthority * controls.yaw);
+      .addScaledVector(this.up, -this.yawTorque * authority * controls.yaw);
 
-    if (speed > 1) {
+    if (speed > STATIONARY_SPEED) {
       this.velocityDirection.copy(this.velocity).multiplyScalar(1 / speed);
       this.torqueAxis.crossVectors(this.forward, this.velocityDirection);
       this.torque.addScaledVector(this.torqueAxis, this.weathervaneTorque * speed);
+      // trim: the tail is set so the aeroplane settles at the angle of attack
+      // that carries its weight, not at the zero-lift angle a weathervane finds
+      this.torque.addScaledVector(
+        rightAxis,
+        this.weathervaneTorque * speed * this.trimSinAngleOfAttack(forwardAirspeed)
+      );
     }
     body.applyTorque(this.torque);
+  }
+
+  /**
+   * The angle of attack that carries the aeroplane's weight. Capped at the
+   * takeoff angle: trim is a tail setting, not a stall command, and full
+   * nose-down stick has to stay able to overcome it on the ground.
+   */
+  private trimSinAngleOfAttack(forwardAirspeed: number): number {
+    if (forwardAirspeed < STATIONARY_SPEED) {
+      return 0;
+    }
+    return Math.min(WEIGHT / (this.liftSlope * forwardAirspeed * forwardAirspeed), ROTATION_SIN);
+  }
+
+  /**
+   * Lift from the angle between the fuselage and the airflow, capped by what the
+   * airframe can take. Past the stall angle the wing sheds lift instead of
+   * making more, which is what ends a turn pulled too hard.
+   */
+  private liftAt(speed: number, forwardAirspeed: number): number {
+    if (speed <= STATIONARY_SPEED) {
+      return 0;
+    }
+    const sinAngleOfAttack = -this.velocity.dot(this.up) / speed;
+    const magnitude = Math.abs(sinAngleOfAttack);
+    const effective =
+      magnitude <= STALL_SIN
+        ? sinAngleOfAttack
+        : Math.sign(sinAngleOfAttack) * STALL_SIN * Math.max(0, 2 - magnitude / STALL_SIN);
+
+    const lift = this.liftSlope * forwardAirspeed * forwardAirspeed * effective;
+    const structuralLimit = this.maxLoadFactor * WEIGHT;
+    return THREE.MathUtils.clamp(lift, -structuralLimit, structuralLimit);
+  }
+
+  /** Parasitic drag grows with speed; induced drag is the price of the lift being made. */
+  private addDrag(speed: number, lift: number): void {
+    if (speed < STATIONARY_SPEED) {
+      return;
+    }
+    const parasitic = this.dragCoefficient * speed * speed;
+    const induced = (this.inducedDragFactor * lift * lift) / (speed * speed);
+    this.force.addScaledVector(this.velocity, -(parasitic + induced) / speed);
   }
 }

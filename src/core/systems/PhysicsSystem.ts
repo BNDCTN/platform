@@ -20,6 +20,11 @@ export interface BodyOptions {
   angularDamping?: number;
   /** Keeps the body always simulated - for player vehicles that apply forces while at rest. */
   neverSleep?: boolean;
+  /**
+   * Sweeps the body between steps so it cannot pass through thin geometry.
+   * Needed once a body can travel more than its own size in one fixed step.
+   */
+  continuousCollision?: { motionThreshold: number; sphereRadius: number };
   /** Back-reference delivered with collision events. */
   entity?: GameObject;
 }
@@ -184,6 +189,7 @@ export default class PhysicsSystem extends System {
       linearDamping = 0,
       angularDamping = 0,
       neverSleep = false,
+      continuousCollision,
     } = options;
 
     if (mass > 0 && neverSleep) {
@@ -196,6 +202,10 @@ export default class PhysicsSystem extends System {
       native.setRestitution(restitution);
     }
     native.setDamping(linearDamping, angularDamping);
+    if (continuousCollision) {
+      native.setCcdMotionThreshold(continuousCollision.motionThreshold);
+      native.setCcdSweptSphereRadius(continuousCollision.sphereRadius);
+    }
   }
 
   private syncTransforms(): void {

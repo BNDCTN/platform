@@ -55,10 +55,10 @@ export default class FlightHud {
       container: this.cluster,
       title: "SPD",
       min: 0,
-      max: 600,
-      tickStep: 10,
-      majorStep: 50,
-      pixelsPerUnit: 1,
+      max: 1800,
+      tickStep: 20,
+      majorStep: 100,
+      pixelsPerUnit: 0.5,
       side: "left",
       windowHeightPx: 180,
     });
@@ -80,10 +80,10 @@ export default class FlightHud {
       container: this.cluster,
       title: "ALT",
       min: 0,
-      max: 5000,
-      tickStep: 10,
-      majorStep: 50,
-      pixelsPerUnit: 1,
+      max: 4500,
+      tickStep: 50,
+      majorStep: 250,
+      pixelsPerUnit: 0.2,
       side: "right",
       windowHeightPx: 180,
     });
@@ -135,10 +135,12 @@ export default class FlightHud {
     this.adiBall.style.transform = `rotate(${roll}deg) translateY(${pitch * ADI_PITCH_PX_PER_DEGREE}px)`;
   }
 
+  /** metres. */
   public setAltitude(altitude: number): void {
     this.altitudeTape.setValue(altitude);
   }
 
+  /** km/h. */
   public setSpeed(speed: number): void {
     this.speedTape.setValue(speed);
   }

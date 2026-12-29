@@ -4,9 +4,20 @@ import CameraRig from "./rigs/CameraRig";
 
 export default class CameraSystem extends System {
   // aspect starts neutral; the host supplies the real viewport via Engine.resize
-  public readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 20000);
+  public readonly camera = new THREE.PerspectiveCamera(60, 1, 0.1, 2000);
 
   private rig?: CameraRig;
+
+  /**
+   * How near and how far this world reaches. The ratio between the two is what
+   * depth precision costs, so a game states its own rather than paying for a
+   * range it never uses.
+   */
+  public setClipPlanes(near: number, far: number): void {
+    this.camera.near = near;
+    this.camera.far = far;
+    this.camera.updateProjectionMatrix();
+  }
 
   public setRig(rig: CameraRig | undefined): void {
     this.rig?.dispose();

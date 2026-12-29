@@ -1,30 +1,20 @@
 import * as THREE from "three";
-import {
-  DECK_CENTER_Z,
-  DECK_LENGTH,
-  DECK_WIDTH,
-  RUNWAY_HALF_WIDTH,
-  UNITS_PER_METER,
-} from "../deckLayout";
+import { DECK_CENTER_Z, DECK_LENGTH, DECK_WIDTH, RUNWAY_HALF_WIDTH } from "../deckLayout";
 
 const TEXTURE_WIDTH = 4096;
 const TEXTURE_HEIGHT = 768;
 
 /** Both axes resolve to ~12.3 px per metre, so markings keep their proportions. */
-const PX_PER_UNIT_X = TEXTURE_WIDTH / DECK_LENGTH;
-const PX_PER_UNIT_Z = TEXTURE_HEIGHT / DECK_WIDTH;
+const px = (metres: number): number => (metres * TEXTURE_WIDTH) / DECK_LENGTH;
+const pz = (metres: number): number => (metres * TEXTURE_HEIGHT) / DECK_WIDTH;
 
-/** Metre lengths as canvas pixels, along the deck (px) and across it (pz). */
-const px = (metres: number): number => metres * UNITS_PER_METER * PX_PER_UNIT_X;
-const pz = (metres: number): number => metres * UNITS_PER_METER * PX_PER_UNIT_Z;
+/** Deck coordinates as canvas pixels. */
+const atX = (deckX: number): number => px(deckX + DECK_LENGTH / 2);
+const atZ = (deckZ: number): number => pz(deckZ - DECK_CENTER_Z + DECK_WIDTH / 2);
 
-/** World deck coordinates as canvas pixels. */
-const atX = (deckX: number): number => (deckX + DECK_LENGTH / 2) * PX_PER_UNIT_X;
-const atZ = (deckZ: number): number => (deckZ - DECK_CENTER_Z + DECK_WIDTH / 2) * PX_PER_UNIT_Z;
-
-/** Positions measured in metres from either end of the deck. */
-const fromStern = (metres: number): number => atX(-DECK_LENGTH / 2 + metres * UNITS_PER_METER);
-const fromBow = (metres: number): number => atX(DECK_LENGTH / 2 - metres * UNITS_PER_METER);
+/** Positions measured from either end of the deck. */
+const fromStern = (metres: number): number => atX(-DECK_LENGTH / 2 + metres);
+const fromBow = (metres: number): number => atX(DECK_LENGTH / 2 - metres);
 
 const MARKING_COLOR = "#d5dae0";
 const CATAPULT_COLOR = "rgba(20, 24, 30, 0.85)";
@@ -36,7 +26,7 @@ const EDGE_LINE_M = 0.3;
 const CENTERLINE_M = 0.45;
 const FOUL_LINE_M = 0.45;
 
-const CATAPULT_TRACK_M = { fromStern: 19, fromBow: 11, offset: 9, width: 0.8 };
+const CATAPULT_TRACK = { fromStern: 19, fromBow: 11, offset: 9, width: 0.8 };
 const CENTERLINE_END_MARGIN_M = 8;
 const ARRESTING_BAR_COUNT = 4;
 const ARRESTING_BAR_SPACING_M = 14;
@@ -128,16 +118,16 @@ function paintSpeckles(
 
 /** Two scuffed rails running forward, where the shuttle would ride. */
 function paintCatapultTracks(context: CanvasRenderingContext2D): void {
-  const startX = fromStern(CATAPULT_TRACK_M.fromStern);
-  const endX = fromBow(CATAPULT_TRACK_M.fromBow);
+  const startX = fromStern(CATAPULT_TRACK.fromStern);
+  const endX = fromBow(CATAPULT_TRACK.fromBow);
   context.fillStyle = CATAPULT_COLOR;
   for (const side of [-1, 1]) {
-    const centreY = atZ(side * CATAPULT_TRACK_M.offset * UNITS_PER_METER);
+    const centreY = atZ(side * CATAPULT_TRACK.offset);
     context.fillRect(
       startX,
-      centreY - pz(CATAPULT_TRACK_M.width) / 2,
+      centreY - pz(CATAPULT_TRACK.width) / 2,
       endX - startX,
-      pz(CATAPULT_TRACK_M.width)
+      pz(CATAPULT_TRACK.width)
     );
   }
 }
@@ -205,7 +195,7 @@ function paintBowChevrons(context: CanvasRenderingContext2D): void {
 
 /** Dashed taxi line through the parking area on the starboard side. */
 function paintParkingLine(context: CanvasRenderingContext2D): void {
-  const y = atZ(DECK_CENTER_Z + DECK_WIDTH / 2 - PARKING_LINE_INSET_M * UNITS_PER_METER);
+  const y = atZ(DECK_CENTER_Z + DECK_WIDTH / 2 - PARKING_LINE_INSET_M);
   const dash = px(4);
   const gap = px(5);
   context.fillStyle = PARKING_COLOR;

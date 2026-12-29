@@ -26,17 +26,17 @@ const MESH = {
  * kilometre distances the depth buffer has far less than a unit of precision,
  * so the polygon offset below does the real work.
  */
-const DECK_OVERLAY_LIFT = 3;
-const LIGHT_HEIGHT = 2;
+const DECK_OVERLAY_LIFT = 0.28;
+const LIGHT_HEIGHT = 0.19;
 
-const EDGE_LIGHT_SPACING = 90;
-const EDGE_LIGHT_INSET = 12;
-const EDGE_LIGHT_STERN_INSET = 60;
-const CENTERLINE_LIGHT_SPACING = 60;
-const CENTERLINE_MARGIN = 120;
+const EDGE_LIGHT_SPACING = 8.4;
+const EDGE_LIGHT_INSET = 1.1;
+const EDGE_LIGHT_STERN_INSET = 5.6;
+const CENTERLINE_LIGHT_SPACING = 5.6;
+const CENTERLINE_MARGIN = 11.2;
 /** How fast the light wave travels toward the bow, world units per second. */
-const CHASE_SPEED = 1400;
-const CHASE_TAIL_LENGTH = 700;
+const CHASE_SPEED = 131;
+const CHASE_TAIL_LENGTH = 65;
 const LIGHT_IDLE_BRIGHTNESS = 0.18;
 
 const BEACON_BLINK_PERIOD_SECONDS = 1.6;
@@ -176,7 +176,7 @@ export default class Carrier extends GameObject {
         this.track(
           new THREE.PointsMaterial({
             color: 0xffe9a8,
-            size: 9,
+            size: 0.85,
             sizeAttenuation: true,
             transparent: true,
             opacity: 0.95,
@@ -214,7 +214,7 @@ export default class Carrier extends GameObject {
         this.track(
           new THREE.PointsMaterial({
             vertexColors: true,
-            size: 12,
+            size: 1.1,
             sizeAttenuation: true,
             transparent: true,
             depthWrite: false,
@@ -241,7 +241,7 @@ export default class Carrier extends GameObject {
     this.beaconMaterial = this.track(
       new THREE.PointsMaterial({
         color: 0xff3524,
-        size: 16,
+        size: 1.5,
         sizeAttenuation: true,
         transparent: true,
         depthWrite: false,
@@ -250,7 +250,7 @@ export default class Carrier extends GameObject {
     this.object3d.add(new THREE.Points(geometry, this.beaconMaterial));
 
     // short range on purpose: a marker light, not a floodlight over the deck
-    this.beaconLight = new THREE.PointLight(0xff3524, 0, 180);
+    this.beaconLight = new THREE.PointLight(0xff3524, 0, 17);
     this.beaconLight.position.copy(position);
     this.object3d.add(this.beaconLight);
   }

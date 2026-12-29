@@ -19,8 +19,9 @@ export default class Sky extends GameObject {
     this.scene.background = new THREE.Color(0xa8c8e0);
 
     const sky = new SkyShader();
-    // walls at 9000: outside the playfield, inside the camera far plane (20000)
-    sky.scale.setScalar(18000);
+    // the shader box must contain the whole reachable world: its half-extent
+    // has to clear the camera far plane, not just the horizon
+    sky.scale.setScalar(9000);
     this.trackGeometry(sky.geometry as THREE.BufferGeometry);
     this.track(sky.material);
 

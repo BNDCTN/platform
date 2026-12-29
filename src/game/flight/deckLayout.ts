@@ -16,13 +16,10 @@ const MODEL = {
   islandMinX: 14,
 } as const;
 
-/** The F16 model is 161 units long and a real F-16 is 15.06 m. */
-export const UNITS_PER_METER = 10.7;
-
-/** Scales the 439-unit hull to a 333 m supercarrier. */
-export const CARRIER_SCALE = 8.11;
-/** Hull depth below the waterline (11.3 m), so the ship sits in the water. */
-export const CARRIER_DRAFT = 121;
+/** Scales the 439-unit hull to a 332.8 m supercarrier. */
+export const CARRIER_SCALE = 0.7579;
+/** Hull depth below the waterline, so the ship sits in the water. */
+export const CARRIER_DRAFT = 11.3;
 
 /** Ship origin: deck centered on x=0, runway centerline on z=0. */
 export const CARRIER_POSITION = {
@@ -45,3 +42,4 @@ export const DECK_STERN_X = -DECK_LENGTH / 2;
  * Derived from the model directly, so it survives any lateral repositioning.
  */
 export const RUNWAY_HALF_WIDTH = ((MODEL.islandMinX - MODEL.minX) / 2) * CARRIER_SCALE;
+

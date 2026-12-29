@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import Ammo from "ammo.js";
 
-const DEFAULT_MARGIN = 0.05;
+// Bullet's own default, correct now that one unit is one metre
+const DEFAULT_MARGIN = 0.04;
 /** Cap on points fed into a convex hull so dense models stay cheap to build. */
 const MAX_HULL_POINTS = 1024;
 

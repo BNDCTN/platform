@@ -17,30 +17,35 @@ import WindTurbine from "./environment/WindTurbine";
 import Crate from "./environment/Crate";
 import { DECK_BOW_X, DECK_TOP_Y } from "./deckLayout";
 import { FLIGHT_BINDINGS, FLIGHT_GRAVITY_Y } from "./constants";
+import { toKilometresPerHour } from "./units";
 
 // offshore wind farm, well off the port beam
 const TURBINE_POSITIONS = [
-  new THREE.Vector3(-1400, 0, -2600),
-  new THREE.Vector3(600, 0, -3200),
-  new THREE.Vector3(2600, 0, -2700),
-  new THREE.Vector3(4400, 0, -3600),
+  new THREE.Vector3(-130, 0, -243),
+  new THREE.Vector3(56, 0, -299),
+  new THREE.Vector3(243, 0, -252),
+  new THREE.Vector3(411, 0, -336),
 ];
 
 /** Crate wall standing on the deck at the end of the runway. */
 const CRATE_WALL = {
-  x: DECK_BOW_X - 260,
-  crateSize: 30,
+  x: DECK_BOW_X - 24,
+  /** Metres per side; a crate this size runs to a few hundred kilograms. */
+  crateSize: 2.8,
   columns: 8,
   rows: 5,
-  crateMass: 1.5,
+  crateMass: 400,
 };
 
 const WARNING_SECONDS = 1.5;
 // spawn settle and gentle deck contact stay silent; only forceful impacts warn
-const CONTACT_WARNING_MIN_SPEED = 100;
+const CONTACT_WARNING_MIN_SPEED = 40;
 
 const CHASE_HEIGHT_RATIO = 0.3;
 const SCENE_EXPOSURE = 0.7;
+/** Near enough for the deck under the nose, far enough for the horizon haze. */
+const CAMERA_NEAR = 0.1;
+const CAMERA_FAR = 4600;
 
 /** Numeric FlightModel fields, so a typo in the GUI table fails to compile. */
 type FlightModelTunable = {
@@ -48,18 +53,17 @@ type FlightModelTunable = {
 }[keyof FlightModel];
 
 const FLIGHT_TUNABLES: ReadonlyArray<{ key: FlightModelTunable; min: number; max: number }> = [
-  { key: "maxThrust", min: 0, max: 10000 },
-  { key: "liftCoefficient", min: 0, max: 0.2 },
-  { key: "maxLift", min: 0, max: 20000 },
-  { key: "dragCoefficient", min: 0, max: 0.1 },
-  { key: "crossDragCoefficient", min: 0, max: 0.3 },
-  { key: "aoaLiftSlope", min: 0, max: 6 },
-  { key: "pitchTorque", min: 0, max: 300000 },
-  { key: "rollTorque", min: 0, max: 300000 },
-  { key: "yawTorque", min: 0, max: 300000 },
-  { key: "fullAuthoritySpeed", min: 50, max: 400 },
-  { key: "weathervaneTorque", min: 0, max: 2000 },
-  { key: "maxLoadFactor", min: 1, max: 6 },
+  { key: "maxThrust", min: 0, max: 300000 },
+  { key: "liftSlope", min: 0, max: 300 },
+  { key: "dragCoefficient", min: 0, max: 3 },
+  { key: "inducedDragFactor", min: 0, max: 0.02 },
+  { key: "crossDragCoefficient", min: 0, max: 150 },
+  { key: "pitchTorque", min: 0, max: 1500000 },
+  { key: "rollTorque", min: 0, max: 4000000 },
+  { key: "yawTorque", min: 0, max: 800000 },
+  { key: "fullAuthoritySpeed", min: 10, max: 200 },
+  { key: "weathervaneTorque", min: 0, max: 40000 },
+  { key: "maxLoadFactor", min: 1, max: 12 },
   { key: "throttleChangePerSecond", min: 0, max: 1 },
   { key: "throttleDecayPerSecond", min: 0, max: 1 },
 ];
@@ -71,7 +75,7 @@ export default class FlightGame implements Game {
   private readonly hud = new FlightHud();
   private readonly cameraOptions: { mode: CameraMode; distance: number } = {
     mode: "chase",
-    distance: 190,
+    distance: 19,
   };
 
   private f16?: F16;
@@ -82,6 +86,7 @@ export default class FlightGame implements Game {
 
   public async load(ctx: EngineContext): Promise<void> {
     ctx.renderer.setToneMapping(THREE.ACESFilmicToneMapping, SCENE_EXPOSURE);
+    ctx.cameras.setClipPlanes(CAMERA_NEAR, CAMERA_FAR);
     ctx.physics.setGravity(new THREE.Vector3(0, FLIGHT_GRAVITY_Y, 0));
     ctx.input.bindAll(FLIGHT_BINDINGS);
 
@@ -152,7 +157,7 @@ export default class FlightGame implements Game {
     this.hud.setHeading(attitude.headingDegrees);
     this.hud.setAttitude(attitude.pitchDegrees, attitude.rollDegrees);
     this.hud.setAltitude(this.f16.altitude);
-    this.hud.setSpeed(this.f16.speed);
+    this.hud.setSpeed(toKilometresPerHour(this.f16.speed));
   }
 
   private expireWarning(deltaSeconds: number): void {
@@ -209,7 +214,7 @@ export default class FlightGame implements Game {
     camera
       .add(this.cameraOptions, "mode", ["chase", "free"])
       .onChange((mode: CameraMode) => this.setCamera(ctx, mode));
-    camera.add(this.cameraOptions, "distance", 140, 400).onChange((distance: number) => {
+    camera.add(this.cameraOptions, "distance", 8, 85).onChange((distance: number) => {
       if (this.chaseRig) {
         this.chaseRig.distanceBehind = distance;
         this.chaseRig.heightAbove = distance * CHASE_HEIGHT_RATIO;

@@ -89,6 +89,8 @@ declare module "ammo.js" {
       applyCentralForce(force: btVector3): void;
       applyTorque(torque: btVector3): void;
       activate(forceActivation?: boolean): void;
+      setCcdMotionThreshold(threshold: number): void;
+      setCcdSweptSphereRadius(radius: number): void;
     }
 
     class btPersistentManifold {
