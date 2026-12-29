@@ -108,6 +108,7 @@ export default class FlightModel {
   public throttleDecayPerSecond = TUNING.throttleDecayPerSecond;
 
   private currentThrottle = 0;
+  private currentLift = 0;
 
   private readonly forward = new THREE.Vector3();
   private readonly up = new THREE.Vector3();
@@ -121,6 +122,16 @@ export default class FlightModel {
 
   public get throttle(): number {
     return this.currentThrottle;
+  }
+
+  /** Aerodynamic load in g - what the wing is pulling right now. */
+  public get loadFactor(): number {
+    return this.currentLift / WEIGHT;
+  }
+
+  public reset(): void {
+    this.currentThrottle = 0;
+    this.currentLift = 0;
   }
 
   public addThrottle(delta: number): void {
@@ -152,6 +163,7 @@ export default class FlightModel {
 
   private applyAerodynamicForces(body: PhysicsBody, speed: number, forwardAirspeed: number): void {
     const lift = this.liftAt(speed, forwardAirspeed);
+    this.currentLift = lift;
 
     this.force.copy(this.forward).multiplyScalar(this.maxThrust * this.currentThrottle);
     this.force.addScaledVector(this.up, lift);

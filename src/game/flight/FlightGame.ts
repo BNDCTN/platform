@@ -8,6 +8,7 @@ import FreeFlyRig from "@/core/systems/rigs/FreeFlyRig";
 import type { CollisionEvent } from "@/core/events";
 import FlightHud from "./ui/FlightHud";
 import F16 from "./F16";
+import Contrails from "./Contrails";
 import FlightModel from "./FlightModel";
 import Sky from "./environment/Sky";
 import Lights from "./environment/Lights";
@@ -42,7 +43,7 @@ const WARNING_SECONDS = 1.5;
 const CONTACT_WARNING_MIN_SPEED = 40;
 
 const CHASE_HEIGHT_RATIO = 0.3;
-const SCENE_EXPOSURE = 0.7;
+const SCENE_EXPOSURE = 0.44;
 /** Near enough for the deck under the nose, far enough for the horizon haze. */
 const CAMERA_NEAR = 0.1;
 const CAMERA_FAR = 4600;
@@ -79,6 +80,7 @@ export default class FlightGame implements Game {
   };
 
   private f16?: F16;
+  private contrails?: Contrails;
   private chaseRig?: ChaseRig;
   private offCollision?: () => void;
   private warningTimer = 0;
@@ -100,7 +102,10 @@ export default class FlightGame implements Game {
     this.offCollision = ctx.events.on("collision", this.onCollision);
   }
 
-  public update(deltaSeconds: number): void {
+  public update(deltaSeconds: number, ctx: EngineContext): void {
+    if (ctx.input.wasPressed("respawn")) {
+      this.respawn();
+    }
     this.updateInstruments();
     this.expireWarning(deltaSeconds);
   }
@@ -115,7 +120,7 @@ export default class FlightGame implements Game {
   /** Without these the world is not flyable, so a failure aborts the load. */
   private async spawnEssentials(ctx: EngineContext, sunDirection: THREE.Vector3): Promise<void> {
     const [f16] = await Promise.all([
-      ctx.world.spawn(new F16(ctx.physics, ctx.assets, ctx.input)),
+      ctx.world.spawn(new F16(ctx.physics, ctx.assets, ctx.input, ctx.audio)),
       ctx.world.spawn(new Carrier(ctx.assets, ctx.physics)),
       ctx.world.spawn(new WaterSurface(ctx.assets, ctx.physics, sunDirection)),
       ctx.world.spawn(new Lights(sunDirection)),
@@ -135,6 +140,16 @@ export default class FlightGame implements Game {
         )
       ),
     ];
+
+    // trails read the plane's wingtips, so they exist only once it does
+    if (this.f16) {
+      props.push(
+        ctx.world.spawn(new Contrails(this.f16, ctx.cameras)).then((contrails) => {
+          this.contrails = contrails;
+          return contrails;
+        })
+      );
+    }
 
     await Promise.all(
       props.map((spawn) =>
@@ -160,6 +175,18 @@ export default class FlightGame implements Game {
     this.hud.setSpeed(toKilometresPerHour(this.f16.speed));
   }
 
+  private respawn(): void {
+    this.f16?.respawn();
+    // the old trail would otherwise stretch from the crash site to the deck
+    this.contrails?.clear();
+    this.showWarning("RESPAWN");
+  }
+
+  private showWarning(text: string): void {
+    this.warningTimer = WARNING_SECONDS;
+    this.hud.setWarning(text);
+  }
+
   private expireWarning(deltaSeconds: number): void {
     if (this.warningTimer <= 0) {
       return;
@@ -178,8 +205,7 @@ export default class FlightGame implements Game {
     if (plane.speed < CONTACT_WARNING_MIN_SPEED) {
       return;
     }
-    this.warningTimer = WARNING_SECONDS;
-    this.hud.setWarning("CONTACT");
+    this.showWarning("CONTACT");
   };
 
   private setCamera(ctx: EngineContext, mode: CameraMode): void {

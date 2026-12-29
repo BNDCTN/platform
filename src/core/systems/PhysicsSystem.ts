@@ -49,6 +49,7 @@ export default class PhysicsSystem extends System {
   );
 
   private readonly scratchTransform = new Ammo.btTransform();
+  private readonly scratchVector = new Ammo.btVector3(0, 0, 0);
   private readonly bodies: PhysicsBody[] = [];
   private readonly bodiesByPtr = new Map<number, PhysicsBody>();
   // two persistent sets swapped each step so contact tracking allocates nothing per frame
@@ -94,6 +95,30 @@ export default class PhysicsSystem extends System {
     return this.addBody(root, buildConvexHullShape(root), options);
   }
 
+  /**
+   * Teleports a body back to `position`, level and at rest. The motion state is
+   * written too, otherwise the next sync would restore the old transform.
+   */
+  public resetBody(body: PhysicsBody, position: THREE.Vector3): void {
+    this.scratchTransform.setIdentity();
+    this.scratchVector.setValue(position.x, position.y, position.z);
+    this.scratchTransform.setOrigin(this.scratchVector);
+    body.native.setWorldTransform(this.scratchTransform);
+    body.motionState.setWorldTransform(this.scratchTransform);
+
+    this.scratchVector.setValue(0, 0, 0);
+    body.native.setLinearVelocity(this.scratchVector);
+    body.native.setAngularVelocity(this.scratchVector);
+    // no clearForces: this ammo build does not bind it, and Bullet empties the
+    // force accumulator at the end of every step anyway
+    body.native.activate();
+
+    // syncTransforms only runs on the next step, so place the object now - or
+    // this frame still draws, and the camera still frames, the old pose
+    body.object3d.position.copy(position);
+    body.object3d.quaternion.identity();
+  }
+
   public removeBody(body: PhysicsBody): void {
     const index = this.bodies.indexOf(body);
     if (index === -1) {
@@ -111,6 +136,7 @@ export default class PhysicsSystem extends System {
   public dispose(): void {
     [...this.bodies].forEach((body) => this.removeBody(body));
     Ammo.destroy(this.scratchTransform);
+    Ammo.destroy(this.scratchVector);
     Ammo.destroy(this.world);
     Ammo.destroy(this.solver);
     Ammo.destroy(this.broadphase);

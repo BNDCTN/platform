@@ -4,6 +4,7 @@ export type ActionBindings = Record<string, ReadonlyArray<string>>;
 
 export default class InputSystem extends System {
   private readonly pressedKeyCodes = new Set<string>();
+  private readonly newlyPressedKeyCodes = new Set<string>();
   private readonly bindings = new Map<string, ReadonlyArray<string>>();
   private accumulatedMouseDeltaX = 0;
   private accumulatedMouseDeltaY = 0;
@@ -27,6 +28,7 @@ export default class InputSystem extends System {
     this.pointerSurface?.removeEventListener("mousedown", this.onMouseDown);
     this.pointerSurface = undefined;
     this.pressedKeyCodes.clear();
+    this.newlyPressedKeyCodes.clear();
     this.bindings.clear();
   }
 
@@ -55,6 +57,15 @@ export default class InputSystem extends System {
     return keyCodes.some((keyCode) => this.pressedKeyCodes.has(keyCode));
   }
 
+  /** True only on the frame the action went down - for one-shot commands. */
+  public wasPressed(action: string): boolean {
+    const keyCodes = this.bindings.get(action);
+    if (!keyCodes) {
+      return false;
+    }
+    return keyCodes.some((keyCode) => this.newlyPressedKeyCodes.has(keyCode));
+  }
+
   public axis(positiveAction: string, negativeAction: string): number {
     return (this.isDown(positiveAction) ? 1 : 0) - (this.isDown(negativeAction) ? 1 : 0);
   }
@@ -67,14 +78,21 @@ export default class InputSystem extends System {
     return this.accumulatedMouseDeltaY;
   }
 
-  public clearMouseDeltas(): void {
+  /** Engine calls this once a frame, after everything has read the input. */
+  public endFrame(): void {
+    this.newlyPressedKeyCodes.clear();
     this.accumulatedMouseDeltaX = 0;
     this.accumulatedMouseDeltaY = 0;
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
-    // repeat events included: after a blur wiped the set, a still-held key
-    // only ever sends repeats, and ignoring them would leave it stuck released
+    // a repeat is the key being held, not pressed again, so it raises no edge
+    if (!event.repeat) {
+      this.newlyPressedKeyCodes.add(event.code);
+    }
+    // repeats still count as held: after a blur wiped the set, a key the user
+    // never released only ever sends repeats, and dropping them would leave it
+    // stuck released
     this.pressedKeyCodes.add(event.code);
   };
 
@@ -104,6 +122,7 @@ export default class InputSystem extends System {
 
   private onBlur = (): void => {
     this.pressedKeyCodes.clear();
+    this.newlyPressedKeyCodes.clear();
     this.isDraggingView = false;
   };
 }

@@ -71,7 +71,7 @@ function collectHullPoints(root: THREE.Object3D): THREE.Vector3[] {
   const totalVertices = meshes.reduce((sum, mesh) => sum + positionOf(mesh).count, 0);
   const stride = Math.max(1, Math.ceil(totalVertices / MAX_HULL_POINTS));
 
-  const rootInverse = new THREE.Matrix4().getInverse(root.matrixWorld);
+  const rootInverse = new THREE.Matrix4().copy(root.matrixWorld).invert();
   const toRoot = new THREE.Matrix4();
   const points: THREE.Vector3[] = [];
 
@@ -120,8 +120,7 @@ function collectBufferMeshes(root: THREE.Object3D): THREE.Mesh[] {
   const meshes: THREE.Mesh[] = [];
   root.traverse((child) => {
     const mesh = child as THREE.Mesh;
-    // loaders produce BufferGeometry only; the Geometry side of the union is legacy
-    if (mesh.isMesh && (mesh.geometry as THREE.BufferGeometry).isBufferGeometry) {
+    if (mesh.isMesh) {
       meshes.push(mesh);
     }
   });
@@ -129,7 +128,7 @@ function collectBufferMeshes(root: THREE.Object3D): THREE.Mesh[] {
 }
 
 function positionOf(mesh: THREE.Mesh): THREE.BufferAttribute {
-  return (mesh.geometry as THREE.BufferGeometry).getAttribute("position") as THREE.BufferAttribute;
+  return mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
 }
 
 function boundsCorners(bounds: THREE.Box3): THREE.Vector3[] {

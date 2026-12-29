@@ -13,6 +13,7 @@
     "moduleResolution": "node",
     "target": "es6",
     "skipLibCheck": true,
+    "esModuleInterop": true,
     "types": []
   },
   "include": [

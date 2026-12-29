@@ -7,6 +7,7 @@ import type AssetSystem from "./systems/AssetSystem";
 import type InputSystem from "./systems/InputSystem";
 import type CameraSystem from "./systems/CameraSystem";
 import type RenderSystem from "./systems/RenderSystem";
+import type AudioSystem from "./systems/AudioSystem";
 
 export default interface EngineContext {
   readonly world: World;
@@ -17,4 +18,5 @@ export default interface EngineContext {
   readonly input: InputSystem;
   readonly cameras: CameraSystem;
   readonly renderer: RenderSystem;
+  readonly audio: AudioSystem;
 }

@@ -10,7 +10,7 @@ export default class RenderSystem extends System {
 
   public initialize(): void {
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
   }
 
   /** Scene look is game-supplied; the engine default stays three's NoToneMapping. */

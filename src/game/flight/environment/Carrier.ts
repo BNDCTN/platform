@@ -40,6 +40,10 @@ const CHASE_TAIL_LENGTH = 65;
 const LIGHT_IDLE_BRIGHTNESS = 0.18;
 
 const BEACON_BLINK_PERIOD_SECONDS = 1.6;
+const BEACON_RANGE_METRES = 17;
+// point lights fall off with the inverse square of distance, so the intensity
+// that carries this far is much larger than the range in metres suggests
+const BEACON_LIT_INTENSITY = 40;
 const RADAR_SPIN_RADIANS_PER_SECOND = 0.9;
 
 export default class Carrier extends GameObject {
@@ -136,7 +140,7 @@ export default class Carrier extends GameObject {
   /** Painted deck surface laid over the model's bare deck face. */
   private addFlightDeck(): void {
     const deck = new THREE.Mesh(
-      this.trackGeometry(new THREE.PlaneBufferGeometry(DECK_LENGTH, DECK_WIDTH)),
+      this.trackGeometry(new THREE.PlaneGeometry(DECK_LENGTH, DECK_WIDTH)),
       this.track(
         new THREE.MeshPhongMaterial({
           map: this.trackTexture(createDeckTexture()),
@@ -250,7 +254,7 @@ export default class Carrier extends GameObject {
     this.object3d.add(new THREE.Points(geometry, this.beaconMaterial));
 
     // short range on purpose: a marker light, not a floodlight over the deck
-    this.beaconLight = new THREE.PointLight(0xff3524, 0, 17);
+    this.beaconLight = new THREE.PointLight(0xff3524, 0, BEACON_RANGE_METRES);
     this.beaconLight.position.copy(position);
     this.object3d.add(this.beaconLight);
   }
@@ -289,7 +293,7 @@ export default class Carrier extends GameObject {
       this.beaconMaterial.opacity = lit ? 1 : 0.12;
     }
     if (this.beaconLight) {
-      this.beaconLight.intensity = lit ? 1.2 : 0;
+      this.beaconLight.intensity = lit ? BEACON_LIT_INTENSITY : 0;
     }
   }
 
