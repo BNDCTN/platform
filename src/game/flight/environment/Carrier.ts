@@ -23,7 +23,7 @@ const MESH = {
 
 /**
  * A lift alone cannot separate the overlay from the deck face it covers: at
- * kilometre distances the depth buffer has far less than a unit of precision,
+ * kilometer distances the depth buffer has far less than a unit of precision,
  * so the polygon offset below does the real work.
  */
 const DECK_OVERLAY_LIFT = 0.28;
@@ -40,9 +40,9 @@ const CHASE_TAIL_LENGTH = 65;
 const LIGHT_IDLE_BRIGHTNESS = 0.18;
 
 const BEACON_BLINK_PERIOD_SECONDS = 1.6;
-const BEACON_RANGE_METRES = 17;
+const BEACON_RANGE_METERS = 17;
 // point lights fall off with the inverse square of distance, so the intensity
-// that carries this far is much larger than the range in metres suggests
+// that carries this far is much larger than the range in meters suggests
 const BEACON_LIT_INTENSITY = 40;
 const RADAR_SPIN_RADIANS_PER_SECOND = 0.9;
 
@@ -103,7 +103,7 @@ export default class Carrier extends GameObject {
     this.advanceCenterlineWave(deltaSeconds);
   }
 
-  /** The model ships without textures, so every part is coloured by role. */
+  /** The model ships without textures, so every part is colored by role. */
   private paint(ship: THREE.Object3D): void {
     const hullMaterial = this.track(
       new THREE.MeshPhongMaterial({ color: 0x3f464d, shininess: 8 })
@@ -254,13 +254,13 @@ export default class Carrier extends GameObject {
     this.object3d.add(new THREE.Points(geometry, this.beaconMaterial));
 
     // short range on purpose: a marker light, not a floodlight over the deck
-    this.beaconLight = new THREE.PointLight(0xff3524, 0, BEACON_RANGE_METRES);
+    this.beaconLight = new THREE.PointLight(0xff3524, 0, BEACON_RANGE_METERS);
     this.beaconLight.position.copy(position);
     this.object3d.add(this.beaconLight);
   }
 
   /**
-   * Re-parents each radar bar under a group at its own centre so it spins about
+   * Re-parents each radar bar under a group at its own center so it spins about
    * the mast rather than the model's shared origin. The pivot stays inside the
    * bar's original parent, leaving the ship hierarchy self-contained.
    */
@@ -270,10 +270,10 @@ export default class Carrier extends GameObject {
       if (!bar || !bar.parent) {
         continue;
       }
-      const worldCentre = new THREE.Box3().setFromObject(bar).getCenter(new THREE.Vector3());
+      const worldCenter = new THREE.Box3().setFromObject(bar).getCenter(new THREE.Vector3());
       const pivot = new THREE.Group();
       bar.parent.add(pivot);
-      pivot.position.copy(bar.parent.worldToLocal(worldCentre));
+      pivot.position.copy(bar.parent.worldToLocal(worldCenter));
       pivot.attach(bar);
       this.radarPivots.push(pivot);
     }

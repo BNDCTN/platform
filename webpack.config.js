@@ -15,7 +15,7 @@ const config = {
         exclude: /node_modules/,
       },
       {
-        test: /\.(fbx|hdr|jpe?g|png)$/i,
+        test: /\.(fbx|hdr|jpe?g|png|woff2)$/i,
         type: "asset/resource",
         generator: {
           filename: "assets/[name].[contenthash:8][ext]",

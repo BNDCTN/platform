@@ -256,6 +256,68 @@ mouse looks without a button held. Things to know:
 5. Latch a one-shot press (`wasPressed`) in `update` and spend it in
    `fixedUpdate`: a frame holds no fixed step, or several.
 
+### A character seen from above
+
+The same upright body, watched by `TopDownRig` and not ridden by it. The rig
+looks down from the south at a fixed tilt and never turns, so north (-z) stays at
+the top of the screen and the keys can push the body along the world's own axes.
+
+```ts
+ctx.cameras.setFieldOfView(35);     // narrow: walls stay near upright across the view
+const rig = new TopDownRig(walker.object3d, {
+  tiltDegrees: 55,                  // above the horizon; 90 looks straight down
+  distanceMeters: 26,
+  followLagSeconds: 0.2,
+  overview: { center: middleOfTheMap, distanceMeters: 70 },
+});
+ctx.cameras.setRig(rig);
+
+rig.isShowingOverview = ctx.input.isDown("overview");   // every frame
+```
+
+1. `lockRotation` means the collider never turns, whichever way the walker
+   faces. Give it a square footprint and turn only a child group that holds the
+   model.
+2. This rig eases toward its target, which also evens out a body that moves
+   only on fixed steps. The first-person rig cannot afford that; this one can,
+   because nothing is drawn relative to the camera.
+3. `Game.update` still runs before `CameraSystem.update`. A DOM label
+   projected through the camera trails the picture by a frame, so put anything
+   anchored in the world - a name, a stock gauge - into the scene as a mesh.
+   Only something that sits at the screen edge can be DOM.
+
+### An entity built from part tables
+
+A model does not have to be a file. `core/lowpoly/lowPoly.ts` describes one as a
+table of `Part`s - a shape, where it sits, its color - and `LowPolyObject` is
+the `GameObject` that turns such tables into meshes.
+
+```ts
+const LAMP: readonly Part[] = [
+  { shape: prism(6, 0.05, 1.2), at: [0, 0.6, 0], color: 0x555555, role: "solid" },
+  { shape: ball(0.18), at: [0, 1.3, 0], color: 0xfff2b0, role: "glow" },
+];
+
+export default class Lamp extends LowPolyObject {
+  public init(): void {
+    this.object3d.add(this.assemble(LAMP).root);
+  }
+}
+```
+
+`assemble` merges a table into at most three meshes by role: `solid` parts
+are what a collider is measured from, `glow` parts ignore the lights, the rest
+is `trim`. `scatter` draws many copies of one table in a single call, each
+with its own place, turn, height and tint. Colors live in the vertices and
+every entity shares one material, `this.paint`, so the tables stay the only
+place a model is described. For copies that move every frame, build the
+`InstancedMesh` yourself over `mergeParts(table)` and dispose of it in
+`dispose()`.
+
+Scatter from `seededRandom(seed)` in `core/seededRandom.ts`, never from
+`Math.random()`: a layout that reshuffles on every load cannot be tuned or
+checked against a screenshot. `between(random, low, high)` draws from a range.
+
 ### A trigger volume
 
 A trigger reports overlaps and pushes nothing. Bullet skips static-static pairs,
@@ -394,6 +456,13 @@ that instead of a boolean somewhere that disables a subsystem.
 Mouse buttons bind like keys, through `MouseButtons` (`fire: [MouseButtons.left]`),
 and answer only for presses on the pointer surface.
 
+A menu drawn over the view covers that surface, so a click on it would be lost.
+Hand its root to `input.addClickablePanel(element)` (and to
+`removeClickablePanel` in `dispose`): presses on it then raise the same button
+actions, without starting a look or taking the cursor. The menu still owns no
+listener. It polls `input.wasPressed("click")` and asks the DOM which option the
+cursor is on with `option.matches(":hover")`, the same way it polls its keys.
+
 The mouse looks in one of two ways, chosen with `input.capturePointer(...)`:
 
 | | looks while | buttons | for |
@@ -435,13 +504,19 @@ in `index.ts`. `load` receives the `EngineContext` — that is the only door int
 the engine. Spawn essentials with a failure that aborts, and decoration with a
 failure that only logs.
 
+The engine has no pause and no scene switching. A game that needs either does
+it itself: stop advancing its own state and swap the active input contexts to
+pause, destroy and respawn its own entities to start a level again. Menus are
+input too - bind their choices as actions in a context of their own, since a
+clickable button would need a listener outside `InputSystem`.
+
 ---
 
 ## 6. Invariants
 
 - One entity per file, one rigid body per entity.
 - No `any`. Ammo is typed in `typings/ammo.d.ts`; extend it there.
-- Everything is SI: metres, kilograms, newtons, seconds. Never introduce a scale factor.
+- Everything is SI: meters, kilograms, newtons, seconds. Never introduce a scale factor.
 - Cross-folder imports use `@/`; relative `./` only within a folder.
 - Never `addEventListener` outside `InputSystem` / `DomHost`.
 

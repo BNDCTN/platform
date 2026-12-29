@@ -135,7 +135,7 @@ export default class FlightHud {
     this.adiBall.style.transform = `rotate(${roll}deg) translateY(${pitch * ADI_PITCH_PX_PER_DEGREE}px)`;
   }
 
-  /** metres. */
+  /** meters. */
   public setAltitude(altitude: number): void {
     this.altitudeTape.setValue(altitude);
   }

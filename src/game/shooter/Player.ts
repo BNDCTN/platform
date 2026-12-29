@@ -7,11 +7,11 @@ import type InputSystem from "@/core/systems/InputSystem";
 
 const UP = THREE.Object3D.DEFAULT_UP;
 /** From the entity's origin, which is the middle of the collider, up to the eyes. */
-const EYE_OFFSET = new THREE.Vector3(0, PLAYER.eyeHeightMetres - PLAYER.heightMetres / 2, 0);
+const EYE_OFFSET = new THREE.Vector3(0, PLAYER.eyeHeightMeters - PLAYER.heightMeters / 2, 0);
 
 const GRAVITY_MPS2 = -SHOOTER_GRAVITY_Y;
 /** The speed that gravity alone uses up at the jump height; fixed steps land about 4 cm short of it. */
-const JUMP_SPEED_MPS = Math.sqrt(2 * GRAVITY_MPS2 * PLAYER.jumpHeightMetres);
+const JUMP_SPEED_MPS = Math.sqrt(2 * GRAVITY_MPS2 * PLAYER.jumpHeightMeters);
 const STEPS_AT_REST_TO_BE_STANDING = 2;
 
 /** A body with no looks of its own: in first person all you ever see of it is the blaster. */
@@ -26,9 +26,9 @@ export default class Player extends GameObject {
   private readonly velocity = new THREE.Vector3();
   private readonly groundVelocity = new THREE.Vector3();
   private readonly velocityChange = new THREE.Vector3();
-  private readonly startCentre = new THREE.Vector3(
+  private readonly startCenter = new THREE.Vector3(
     PLAYER.start.x,
-    PLAYER.start.y + PLAYER.heightMetres / 2,
+    PLAYER.start.y + PLAYER.heightMeters / 2,
     PLAYER.start.z
   );
 
@@ -44,13 +44,13 @@ export default class Player extends GameObject {
   }
 
   public init(): void {
-    const { widthMetres, heightMetres } = PLAYER;
+    const { widthMeters, heightMeters } = PLAYER;
     const collider = new THREE.Mesh(
-      this.trackGeometry(new THREE.BoxGeometry(widthMetres, heightMetres, widthMetres))
+      this.trackGeometry(new THREE.BoxGeometry(widthMeters, heightMeters, widthMeters))
     );
     collider.visible = false;
     this.object3d.add(collider);
-    this.object3d.position.copy(this.startCentre);
+    this.object3d.position.copy(this.startCenter);
 
     this.body = this.trackBody(
       this.physics,
@@ -120,7 +120,7 @@ export default class Player extends GameObject {
 
   public returnToStart(): void {
     if (this.body) {
-      this.physics.resetBody(this.body, this.startCentre);
+      this.physics.resetBody(this.body, this.startCenter);
     }
   }
 

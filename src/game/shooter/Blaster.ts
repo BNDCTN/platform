@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import LowPolyObject from "./LowPolyObject";
+import LowPolyObject from "@/core/lowpoly/LowPolyObject";
 import { BLASTER, BLASTER_MUZZLE, MUZZLE_FLASH } from "@/game/shooter/models/blaster";
 
 /** Where the hand holds it, from the eye: right, down, and forward along the camera's -z. */
@@ -7,14 +7,14 @@ const HOLD_OFFSET = new THREE.Vector3(0.23, -0.2, -0.55);
 /** Turned slightly inward, so the barrel points at the crosshair rather than past it. */
 const HOLD_TOE_IN_DEGREES = 4;
 
-const KICK_BACK_METRES = 0.05;
+const KICK_BACK_METERS = 0.05;
 const KICK_UP_DEGREES = 9;
 /** Time constant of the settle, well inside the gap between two shots. */
 const RECOIL_RECOVERY_SECONDS = 0.06;
 const FLASH_SECONDS = 0.05;
 
 const SWAYS_PER_SECOND = 0.4;
-const SWAY_METRES = 0.004;
+const SWAY_METERS = 0.004;
 
 export default class Blaster extends LowPolyObject {
   /** Fixed to the camera. The muzzle hangs off this, so recoil never moves where rounds start. */
@@ -60,8 +60,8 @@ export default class Blaster extends LowPolyObject {
 
     this.weapon.position.set(
       0,
-      SWAY_METRES * Math.sin(this.swayPhase * Math.PI * 2),
-      KICK_BACK_METRES * this.recoil
+      SWAY_METERS * Math.sin(this.swayPhase * Math.PI * 2),
+      KICK_BACK_METERS * this.recoil
     );
     this.weapon.rotation.x = THREE.MathUtils.degToRad(KICK_UP_DEGREES) * this.recoil;
     this.flash.visible = this.flashSecondsLeft > 0;

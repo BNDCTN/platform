@@ -7,15 +7,15 @@ import * as THREE from "three";
  * number of frames, which stretches on a slow machine and shrinks on a fast one.
  */
 const TRAIL_SECONDS = 0.6;
-/** Minimum step between samples; past `this x fps` metres per second - 180 m/s at 60 fps - a frame covers more and sets the step itself. */
-const SAMPLE_SPACING_METRES = 3;
+/** Minimum step between samples; past `this x fps` meters per second - 180 m/s at 60 fps - a frame covers more and sets the step itself. */
+const SAMPLE_SPACING_METERS = 3;
 /** Holds TRAIL_SECONDS of samples up to about 200 fps, where one is laid per frame. */
 const MAX_SAMPLES = 120;
-const CORE_HALF_WIDTH_METRES = 0.25;
+const CORE_HALF_WIDTH_METERS = 0.25;
 /** The core loses coherence as it ages, so the ribbon widens and thins. */
-const SPREAD_METRES_PER_SECOND = 1.1;
+const SPREAD_METERS_PER_SECOND = 1.1;
 
-/** Soft edge, dense middle: an outer vertex either side of an opaque centre. */
+/** Soft edge, dense middle: an outer vertex either side of an opaque center. */
 const VERTICES_PER_SAMPLE = 3;
 const INDICES_PER_SEGMENT = 12;
 const DEGENERATE_LENGTH_SQ = 1e-8;
@@ -27,7 +27,7 @@ interface Sample {
 }
 
 /**
- * One vapour trail: a ribbon of world-space samples that ages out. Buffers are
+ * One vapor trail: a ribbon of world-space samples that ages out. Buffers are
  * allocated once and rewritten in place, and the ribbon is turned to face the
  * camera every frame so it never thins to an invisible edge in a roll.
  */
@@ -67,7 +67,7 @@ export default class ContrailRibbon {
 
   public emit(position: THREE.Vector3, strength: number): void {
     const newest = this.live > 0 ? this.sampleAt(this.live - 1) : undefined;
-    if (newest && position.distanceToSquared(newest.position) < SAMPLE_SPACING_METRES ** 2) {
+    if (newest && position.distanceToSquared(newest.position) < SAMPLE_SPACING_METERS ** 2) {
       return;
     }
     const sample = this.claimSlot();
@@ -108,7 +108,7 @@ export default class ContrailRibbon {
     for (let i = 0; i < this.live; i += 1) {
       const sample = this.sampleAt(i);
       this.faceCamera(i, cameraPosition);
-      this.edge.multiplyScalar(CORE_HALF_WIDTH_METRES + sample.ageSeconds * SPREAD_METRES_PER_SECOND);
+      this.edge.multiplyScalar(CORE_HALF_WIDTH_METERS + sample.ageSeconds * SPREAD_METERS_PER_SECOND);
 
       // two fades multiply: age dissolves the wisp over TRAIL_SECONDS, and the
       // taper toward the oldest sample stops its far end on a point rather than
@@ -147,14 +147,14 @@ export default class ContrailRibbon {
 
   private writeVertex(
     vertex: number,
-    centre: THREE.Vector3,
+    center: THREE.Vector3,
     side: number,
     alpha: number
   ): void {
     const p = vertex * 3;
-    this.positions[p] = centre.x + this.edge.x * side;
-    this.positions[p + 1] = centre.y + this.edge.y * side;
-    this.positions[p + 2] = centre.z + this.edge.z * side;
+    this.positions[p] = center.x + this.edge.x * side;
+    this.positions[p + 1] = center.y + this.edge.y * side;
+    this.positions[p + 2] = center.z + this.edge.z * side;
 
     const c = vertex * 4;
     this.colors[c] = 1;
@@ -179,20 +179,20 @@ export default class ContrailRibbon {
   }
 }
 
-/** Two quads per segment: outer edge to centre on each side. */
+/** Two quads per segment: outer edge to center on each side. */
 function buildRibbonIndices(): Uint16Array {
   const indices = new Uint16Array((MAX_SAMPLES - 1) * INDICES_PER_SEGMENT);
   for (let segment = 0; segment < MAX_SAMPLES - 1; segment += 1) {
-    const [left, centre, right] = [0, 1, 2].map((offset) => segment * VERTICES_PER_SAMPLE + offset);
-    const [nextLeft, nextCentre, nextRight] = [left, centre, right].map(
+    const [left, center, right] = [0, 1, 2].map((offset) => segment * VERTICES_PER_SAMPLE + offset);
+    const [nextLeft, nextCenter, nextRight] = [left, center, right].map(
       (vertex) => vertex + VERTICES_PER_SAMPLE
     );
     indices.set(
       [
-        left, centre, nextCentre,
-        left, nextCentre, nextLeft,
-        centre, right, nextRight,
-        centre, nextRight, nextCentre,
+        left, center, nextCenter,
+        left, nextCenter, nextLeft,
+        center, right, nextRight,
+        center, nextRight, nextCenter,
       ],
       segment * INDICES_PER_SEGMENT
     );

@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import LowPolyObject, { AssembledModel } from "./LowPolyObject";
+import LowPolyObject, { AssembledModel } from "@/core/lowpoly/LowPolyObject";
 import { BOULDER, CRATE, HAY_BALE } from "@/game/shooter/models/scenery";
-import type { Part } from "@/game/shooter/models/lowPoly";
+import type { Part } from "@/core/lowpoly/lowPoly";
 import type PhysicsSystem from "@/core/systems/PhysicsSystem";
 
 interface CoverPiece {
@@ -14,7 +14,7 @@ interface CoverPiece {
   scale?: number;
 }
 
-const CRATE_EDGE_METRES = 1;
+const CRATE_EDGE_METERS = 1;
 
 /**
  * Kept out of the lane between the player's start and the target grid, and off
@@ -24,7 +24,7 @@ const CRATE_EDGE_METRES = 1;
 const PIECES: readonly CoverPiece[] = [
   { parts: CRATE, x: 9, z: 24, turnDegrees: 12 },
   { parts: CRATE, x: 10.3, z: 24.4, turnDegrees: -8 },
-  { parts: CRATE, x: 9.6, z: 24.2, y: CRATE_EDGE_METRES, turnDegrees: 30 },
+  { parts: CRATE, x: 9.6, z: 24.2, y: CRATE_EDGE_METERS, turnDegrees: 30 },
   { parts: BOULDER, x: -10, z: 22, turnDegrees: 200, scale: 0.9 },
 
   { parts: BOULDER, x: -23, z: 6, turnDegrees: 40, scale: 1.7 },

@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import Health from "@/core/Health";
-import LowPolyObject from "./LowPolyObject";
+import LowPolyObject from "@/core/lowpoly/LowPolyObject";
 import { TARGET } from "./constants";
-import type { Part } from "@/game/shooter/models/lowPoly";
+import type { Part } from "@/core/lowpoly/lowPoly";
 import type PhysicsSystem from "@/core/systems/PhysicsSystem";
 
 const UNHURT_TINT = new THREE.Color(0xffffff);
@@ -39,12 +39,12 @@ export default class Target extends LowPolyObject {
       throw new Error("A target needs solid parts: its collider is measured from them.");
     }
     const bounds = new THREE.Box3().setFromObject(model.solid);
-    const centre = bounds.getCenter(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
     const height = bounds.max.y - bounds.min.y;
 
     // the entity origin goes to the middle of the solid parts, so the body is a
-    // plain box about its own centre of mass
-    model.root.position.set(-centre.x, -bounds.min.y, -centre.z);
+    // plain box about its own center of mass
+    model.root.position.set(-center.x, -bounds.min.y, -center.z);
     this.posture.position.y = -height / 2;
     this.posture.add(model.root);
     this.object3d.add(this.posture);
