@@ -9,11 +9,8 @@ const DRAWN_AFTER_THE_FLOOR = 10;
 export type Painter = (context: CanvasRenderingContext2D) => void;
 
 /**
- * A painted picture pinned to a point of the floor that keeps its size on
- * screen however far the camera stands, so it reads the same in the overview
- * as up close. It lives in the scene rather than over the page: the game's
- * update runs before the camera's, so anything projected through the camera
- * by hand would trail the scene by a frame.
+ * Lives in the scene rather than over the page: the game's update runs before the camera's, so
+ * anything projected through the camera by hand would trail the scene by a frame.
  */
 export default class ScreenSizedSprite {
   public readonly sprite: THREE.Sprite;

@@ -1,9 +1,6 @@
 import { Part, ball, box, cone, prism } from "@/core/lowpoly/lowPoly";
 
-/**
- * What stands outside the building. Each origin is on the ground under the
- * model's middle and the front is toward +z.
- */
+/** Each origin is on the ground under the model's middle and the front is toward +z. */
 const BARK = 0x7a5a3c;
 const FOLIAGE = 0x5d9447;
 const FOLIAGE_PALE = 0x79aa58;
@@ -86,9 +83,8 @@ const CANOPY_ROOF = 0x6f8fb0;
 const CANOPY_TRIM = 0xe9eef2;
 
 /**
- * What marks a way into the building. The origin is on the wall's line in the
- * middle of the doorway, and the way out is +z. The slab starts at the wall's
- * outer face, half a wall from the origin.
+ * The origin is on the wall's line in the middle of the doorway, and the way out is +z. The
+ * slab starts at the wall's outer face, half a wall from the origin.
  */
 export const ENTRANCE_PORCH: readonly Part[] = [
   { shape: box(4.4, 0.05, 1.5), at: [0, 0, 0.9], color: PORCH_STONE },
@@ -99,7 +95,7 @@ export const ENTRANCE_PORCH: readonly Part[] = [
   { shape: ball(0.26), at: [1.64, 0.84, 0.72], color: FOLIAGE_PALE, mirrored: true },
 ];
 
-/** A flat roof over the porch, a little taller than the waist-high walls so it reads as a roof. */
+/** A little taller than the waist-high walls, so it reads as a roof. */
 export const ENTRANCE_CANOPY: readonly Part[] = [
   { shape: box(3.4, 0.1, 1.7), at: [0, 1.45, 1.05], color: CANOPY_ROOF },
   { shape: box(3.56, 0.14, 0.08), at: [0, 1.45, 1.94], color: CANOPY_TRIM },
@@ -126,7 +122,6 @@ export const CAR: readonly Part[] = [
   { shape: box(1.5, 0.1, 0.06), at: [0, 0.72, -2.1], color: 0x8f3a4a },
 ];
 
-/** A patient-transport van: white with a blue band, a light bar on the roof. */
 export const TRANSPORT_VAN: readonly Part[] = [
   wheel(0.9, 1.7, 0.36),
   wheel(0.9, -1.6, 0.36),

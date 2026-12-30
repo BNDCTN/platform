@@ -1,6 +1,5 @@
 export type Point = readonly [x: number, y: number];
 
-/** One flat face of a picture: a polygon in a single color, as on the game's models. */
 export interface Facet {
   corners: readonly Point[];
   fill: string;
@@ -11,9 +10,8 @@ const ACROSS: Axis = 0;
 const DOWN: Axis = 1;
 
 /**
- * How a solid seen from the side is split into the faces that catch the light
- * differently: the light comes from the upper left, so the left third is lit,
- * the right quarter is in shade and the rest shows the paint as it is.
+ * The light comes from the upper left, so the left third of a solid is lit, the right quarter
+ * is in shade and the rest shows the paint as it is.
  */
 const FACES_ACROSS: ReadonlyArray<{ from: number; to: number; light: number }> = [
   { from: 0, to: 0.36, light: 0.24 },

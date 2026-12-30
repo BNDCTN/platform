@@ -2,22 +2,15 @@ import { seededRandom } from "@/core/seededRandom";
 import { drawing, face } from "./dom";
 import { Point, pointsAttribute, shade } from "./facets";
 
-/** The backdrop's own box: sixteen by nine, stretched to cover whatever the window is. */
+/** Sixteen by nine, stretched to cover whatever the window is. */
 const SHEET = { width: 160, height: 90 };
 const CELLS = { across: 13, down: 8 };
-/** How far a corner of the mesh may wander from its place on the grid, as a share of a cell. */
-const CORNER_WANDER = 0.38;
-/** Each face takes the paint at its height and then a little light or shade of its own. */
+const CORNER_WANDER_SHARE_OF_CELL = 0.38;
 const FACE_LIGHT_SPREAD = 0.11;
 const PAINT_AT_TOP = 0x2f6f7a;
 const PAINT_AT_BOTTOM = 0x18303f;
 const SEED = 20;
 
-/**
- * Stands behind the screens where there is no floor to show: a sheet of flat
- * triangles, each catching the light a little differently, as the ground of
- * the game does.
- */
 export function lowPolyBackdrop(): SVGSVGElement {
   const random = seededRandom(SEED);
   const cell = { width: SHEET.width / CELLS.across, height: SHEET.height / CELLS.down };
@@ -26,7 +19,7 @@ export function lowPolyBackdrop(): SVGSVGElement {
 
   const corners: Point[][] = Array.from({ length: CELLS.down + 1 }, (_unusedRow, row) =>
     Array.from({ length: CELLS.across + 1 }, (_unusedColumn, column): Point => {
-      const wander = isOnRim(column, row) ? 0 : CORNER_WANDER;
+      const wander = isOnRim(column, row) ? 0 : CORNER_WANDER_SHARE_OF_CELL;
       return [
         (column + (random() * 2 - 1) * wander) * cell.width,
         (row + (random() * 2 - 1) * wander) * cell.height,

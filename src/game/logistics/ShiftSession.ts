@@ -80,11 +80,9 @@ const SECONDS_ALLOWED: Partial<Record<OrderKind, number>> = {
   deliver: RULES.deliverDeadlineSeconds,
   call: RULES.callDeadlineSeconds,
 };
-/** An order turns red this long before its deadline. */
 const URGENT_BELOW_SECONDS = 10;
 const RAMP_SIGN: SignPlace = { id: "ramp", at: OVER_THE_PARKED_CAB, plate: "over" };
 
-/** What on the floor the session speaks to after it has been built. */
 interface OnTheFloor {
   logist: Logist;
   truck?: SupplierTruck;
@@ -95,11 +93,7 @@ interface OnTheFloor {
   signPlaces: readonly SignPlace[];
 }
 
-/**
- * One shift being played: the accounting model, the entities that show it and
- * the glue that runs each frame between them, the keys and the HUD. Starting
- * the next shift means disposing of this and building another.
- */
+/** One shift being played. Starting the next means disposing of this and building another. */
 export default class ShiftSession {
   private readonly handling = new HandlingTimer();
   private readonly locationOfRack = new Map<string, LocationId>();
@@ -227,9 +221,8 @@ export default class ShiftSession {
   }
 
   /**
-   * The report counts every open call as unanswered, which is only true once
-   * the shift is over: while it runs, a ringing call may yet be answered, so
-   * its penalty is left out and the score does not fall at the bell.
+   * The report counts every open call as unanswered, which is only true once the shift is over:
+   * while it runs that penalty is left out, so the score does not fall at the bell.
    */
   private scoreSoFar(): ScoreSoFar {
     const report = this.model.report();
@@ -419,7 +412,6 @@ export default class ShiftSession {
     });
   }
 
-  /** Every open order under the place it belongs to, and the truck under the ramp. */
   private noticesByPlace(): Map<string, Notice[]> {
     const byPlace = new Map<string, Notice[]>();
     this.model.openOrderRows().forEach((row) => {
@@ -464,7 +456,6 @@ export default class ShiftSession {
         };
   }
 
-  /** A badge points at the place's sign where it has one, and at the middle of the room where it has not. */
   private arrowTargets(notices: ReadonlyMap<string, readonly Notice[]>): ArrowTarget[] {
     const signAt = new Map(this.floor.signPlaces.map((place) => [place.id, place.at]));
     const roomTarget = (room: RoomId, tone: ArrowTarget["tone"]): ArrowTarget => {
@@ -519,7 +510,6 @@ function orderNotice(row: OrderRow): Notice {
   };
 }
 
-/** The central store has two racks side by side; a word in front of each says which is which. */
 function centralRackCaptions(model: ShiftModel): FloorCaption[] {
   const racks = model.location("central")?.racks ?? [];
   return racks.map((rack) => {

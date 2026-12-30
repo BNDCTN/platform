@@ -2,13 +2,13 @@ import * as THREE from "three";
 import GameObject from "@/core/GameObject";
 import type PhysicsSystem from "@/core/systems/PhysicsSystem";
 
-/** Loose cargo box - the stackable obstacle the crate wall is built from. */
 export default class Crate extends GameObject {
   constructor(
     private readonly physics: PhysicsSystem,
     private readonly position: THREE.Vector3,
     private readonly edgeLength: number,
-    private readonly mass: number
+    private readonly mass: number,
+    private readonly color: number
   ) {
     super();
   }
@@ -18,7 +18,7 @@ export default class Crate extends GameObject {
       this.trackGeometry(
         new THREE.BoxGeometry(this.edgeLength, this.edgeLength, this.edgeLength)
       ),
-      this.track(new THREE.MeshPhongMaterial({ color: Math.random() * 0xffffff }))
+      this.track(new THREE.MeshLambertMaterial({ color: this.color }))
     );
     this.enableShadows(mesh);
     this.object3d.add(mesh);

@@ -19,7 +19,6 @@ const SWAY_METERS = 0.004;
 export default class Blaster extends LowPolyObject {
   /** Fixed to the camera. The muzzle hangs off this, so recoil never moves where rounds start. */
   private readonly hold = new THREE.Group();
-  /** The part that kicks and sways. */
   private readonly weapon = new THREE.Group();
   private readonly muzzle = new THREE.Object3D();
   private readonly flash = new THREE.Group();
@@ -29,9 +28,8 @@ export default class Blaster extends LowPolyObject {
   private swayPhase = 0;
 
   /**
-   * A view model has to ride the camera itself: the camera rig runs after every
-   * entity update, so following it from `update` would trail a frame behind and
-   * swim whenever the player moves.
+   * Rides the camera itself: the camera rig runs after every entity update, so
+   * following it from `update` would trail a frame behind.
    */
   constructor(private readonly camera: THREE.Object3D) {
     super();

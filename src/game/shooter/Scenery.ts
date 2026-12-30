@@ -32,7 +32,6 @@ interface Scatter {
 /** Clear of the palisade by the widest tree's crown, so nothing pokes through the stakes. */
 const FOREST_NEAR_METERS = 53;
 const FOREST_FAR_METERS = 130;
-/** Nothing grows this close to the stakes, where it would sprout out of the wood. */
 const WALL_CLEARANCE_METERS = 1.5;
 
 const PETAL_COLORS = [0xff6fae, 0xffffff, 0xffd23f];
@@ -106,7 +105,6 @@ export default class Scenery extends LowPolyObject {
     return this.scatter(scatter.parts, placements, { castsShadows: scatter.castsShadows });
   }
 
-  /** Evenly spaced round the horizon, so the range has no gap to see the edge of the world through. */
   private buildMountains(random: Random): THREE.InstancedMesh {
     const placements = Array.from({ length: MOUNTAIN_COUNT }, (_unused, index) => ({
       ...onCircle(
@@ -150,7 +148,6 @@ export default class Scenery extends LowPolyObject {
   }
 }
 
-/** Anywhere within `halfExtentMeters` of the center on both axes, except the square of `clearHalfExtentMeters`. */
 function squareRing(clearHalfExtentMeters: number, halfExtentMeters: number): Zone {
   return (random) => {
     let spot: Spot;

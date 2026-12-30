@@ -2,10 +2,9 @@ import * as THREE from "three";
 import type { Part } from "@/core/lowpoly/lowPoly";
 import { FIGURE_JOINTS, FigureParts } from "@/game/logistics/models/figure";
 
-/** Turns a part table into something drawable; the entity that owns the figure owns the meshes too. */
+/** The entity that owns the figure owns the assembled meshes too. */
 export type PartAssembler = (parts: readonly Part[], castsShadows: boolean) => THREE.Object3D;
 
-/** Arms at the sides, free to swing, or both hands on a bar in front of the waist. */
 export type ArmPose = "hanging" | "onHandle";
 
 const radians = THREE.MathUtils.degToRad;
@@ -13,25 +12,17 @@ const { lerp } = THREE.MathUtils;
 
 /** Two steps: left foot forward and back again. An adult's step is about 0.7 m. */
 const STRIDE_METERS = 1.4;
-/** At or above this speed the limbs swing their full arc; slower, proportionally less. */
 const FULL_GAIT_SPEED_MPS = 1.1;
 const GAIT_SETTLES_IN_SECONDS = 0.12;
-/**
- * Half as wide again as a real walk: the camera is 26 m up, where a true
- * stride is two pixels and a figure only slides.
- */
+/** Half as wide again as a real walk: from the camera 26 m up a true stride is two pixels. */
 const HIP_SWING_RADIANS = radians(32);
-/** How far the knee of the leg coming forward folds as the foot passes under the body. */
 const KNEE_FOLD_RADIANS = radians(64);
 const SHOULDER_SWING_RADIANS = radians(26);
 const ELBOW_AT_REST_RADIANS = radians(10);
-/** Added on the arm swinging forward, the way a walker's forearm comes up. */
 const ELBOW_FOLD_RADIANS = radians(36);
 const ELBOW_ON_HANDLE_RADIANS = radians(90);
-/** The shoulders turn against the hips, which is most of what a walk looks like from above. */
 const SHOULDER_TWIST_RADIANS = radians(8);
 const SWAY_RADIANS = radians(2);
-/** The body rises this much as the legs pass each other. */
 const BOB_METERS = 0.035;
 const WALKING_LEAN_RADIANS = radians(4);
 const BREATHS_PER_SECOND = 0.3;
@@ -42,7 +33,6 @@ const REACH_SHOULDER_RADIANS = radians(58);
 const REACH_ELBOW_RADIANS = radians(25);
 const REACH_LEAN_RADIANS = radians(9);
 
-/** Both forearms up in front, as over a chart or a keyboard. */
 const WORK_SHOULDER_RADIANS = radians(20);
 const WORK_ELBOW_RADIANS = radians(74);
 const WORK_HAND_TRAVEL_RADIANS = radians(7);
@@ -52,7 +42,6 @@ const WORK_SETTLES_IN_SECONDS = 0.3;
 
 const HEAD_TURNS_IN_SECONDS = 0.22;
 const HEAD_TURNS_UP_TO_RADIANS = radians(80);
-/** Someone standing with nothing to do looks about, this far each way. */
 const IDLE_GLANCE_RADIANS = radians(22);
 const IDLE_GLANCES_PER_SECOND = 0.12;
 
@@ -66,20 +55,14 @@ const SIDES = [
 ];
 
 interface Limb {
-  /** The hip or the shoulder. */
   root: THREE.Group;
-  /** The knee or the elbow. */
   bend: THREE.Group;
 }
 
-/**
- * A person whose limbs swing with the ground they actually cover, so the feet
- * never slide: the stride is advanced by distance, not by the clock.
- */
+/** The stride is advanced by the distance covered, not by the clock, so the feet never slide. */
 export default class Figure {
   public readonly root = new THREE.Group();
 
-  /** Everything above the hips, which bobs and leans while the feet stay on the floor. */
   private readonly upperBody = new THREE.Group();
   private readonly head = new THREE.Group();
   private readonly legs: Limb[];
@@ -146,12 +129,11 @@ export default class Figure {
     this.reachShare = share;
   }
 
-  /** Standing over something that takes both hands: a chart, a keyboard, a shelf. */
   public set isBusyWithHands(isBusy: boolean) {
     this.isWorking = isBusy;
   }
 
-  /** Turns the head this far from straight ahead, positive to the left; nothing lets it wander. */
+  /** From straight ahead, positive to the left; undefined lets the head wander. */
   public set lookToward(turnRadians: number | undefined) {
     this.looksToward = turnRadians;
   }

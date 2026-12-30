@@ -1,21 +1,15 @@
 import * as THREE from "three";
 
-/**
- * How long a wisp survives, and the limit that binds at every speed: the buffer
- * below is sized to outlast it, so the trail is the same length whatever the
- * frame rate. Sizing the buffer short instead would tie the trail to a fixed
- * number of frames, which stretches on a slow machine and shrinks on a fast one.
- */
+/** MAX_SAMPLES is sized to outlast this, or the trail's length would depend on the frame rate. */
 const TRAIL_SECONDS = 0.6;
-/** Minimum step between samples; past `this x fps` meters per second - 180 m/s at 60 fps - a frame covers more and sets the step itself. */
+/** A minimum: at speed one frame covers more and sets the step itself. */
 const SAMPLE_SPACING_METERS = 3;
 /** Holds TRAIL_SECONDS of samples up to about 200 fps, where one is laid per frame. */
 const MAX_SAMPLES = 120;
 const CORE_HALF_WIDTH_METERS = 0.25;
-/** The core loses coherence as it ages, so the ribbon widens and thins. */
 const SPREAD_METERS_PER_SECOND = 1.1;
 
-/** Soft edge, dense middle: an outer vertex either side of an opaque center. */
+/** An outer vertex either side of an opaque center. */
 const VERTICES_PER_SAMPLE = 3;
 const INDICES_PER_SEGMENT = 12;
 const DEGENERATE_LENGTH_SQ = 1e-8;
@@ -26,11 +20,6 @@ interface Sample {
   strength: number;
 }
 
-/**
- * One vapor trail: a ribbon of world-space samples that ages out. Buffers are
- * allocated once and rewritten in place, and the ribbon is turned to face the
- * camera every frame so it never thins to an invisible edge in a roll.
- */
 export default class ContrailRibbon {
   public readonly geometry = new THREE.BufferGeometry();
   public readonly material = new THREE.MeshBasicMaterial({
@@ -110,9 +99,7 @@ export default class ContrailRibbon {
       this.faceCamera(i, cameraPosition);
       this.edge.multiplyScalar(CORE_HALF_WIDTH_METERS + sample.ageSeconds * SPREAD_METERS_PER_SECOND);
 
-      // two fades multiply: age dissolves the wisp over TRAIL_SECONDS, and the
-      // taper toward the oldest sample stops its far end on a point rather than
-      // a hard edge. Together they fall off on a curve, not linearly with age.
+      // age dissolves the wisp; the taper toward the oldest sample ends it on a point, not a hard edge
       const dissipated = 1 - sample.ageSeconds / TRAIL_SECONDS;
       const alpha = sample.strength * dissipated * (i / lastIndex);
 
@@ -163,7 +150,6 @@ export default class ContrailRibbon {
     this.colors[c + 3] = alpha;
   }
 
-  /** Oldest-first index into the ring. */
   private sampleAt(index: number): Sample {
     return this.samples[(this.oldest + index) % MAX_SAMPLES];
   }
@@ -179,7 +165,6 @@ export default class ContrailRibbon {
   }
 }
 
-/** Two quads per segment: outer edge to center on each side. */
 function buildRibbonIndices(): Uint16Array {
   const indices = new Uint16Array((MAX_SAMPLES - 1) * INDICES_PER_SEGMENT);
   for (let segment = 0; segment < MAX_SAMPLES - 1; segment += 1) {

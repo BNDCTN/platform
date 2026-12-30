@@ -1,16 +1,12 @@
 import type { RoomId } from "./layout";
 
-/**
- * Who else works on the floor and where they walk, as data with no three in
- * it. They are staff only: the patients stay in their beds.
- */
+/** Who else works on the floor and where they walk, as data with no three in it. */
 export type StaffRole = "nurse" | "doctor" | "storekeeper" | "cleaner";
 export type PushedThing = "medicineCart" | "cleaningCart";
 
 export interface Waypoint {
   x: number;
   z: number;
-  /** Stands here this long before walking on. */
   pauseSeconds?: number;
   /** Which way to stand while paused: 0 south, 90 east, 180 north, 270 west. */
   facingDegrees?: number;
@@ -51,9 +47,8 @@ const atDesk = (role: StaffRole, room: RoomId, x: number, z: number, facing: num
 });
 
 /**
- * Corridor walkers keep to two lanes, z = 11.2 westward and 12.8 eastward,
- * which leave the benches on both walls a figure's width away. Routes inside a
- * room run past the feet of the beds.
+ * Corridor walkers keep to two lanes, z = 11.2 westward and 12.8 eastward, which leave the
+ * benches on both walls a figure's width away.
  */
 const POSTINGS: readonly StaffPosting[] = [
   {

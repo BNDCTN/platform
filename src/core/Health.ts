@@ -1,8 +1,3 @@
-/**
- * Hit points as something an entity owns, not a base class it extends: an
- * entity can then have several (shield and hull) or none, and this stays
- * testable on its own.
- */
 export default class Health {
   private remaining: number;
 
@@ -14,7 +9,7 @@ export default class Health {
     return this.remaining;
   }
 
-  /** 1 at full, 0 at dead - for tinting, bars and thresholds. */
+  /** 1 at full, 0 at dead. */
   public get fraction(): number {
     return this.remaining / this.maximum;
   }
@@ -23,7 +18,7 @@ export default class Health {
     return this.remaining > 0;
   }
 
-  /** True only on the blow that killed it, so a caller can react exactly once. */
+  /** True only on the blow that killed it. */
   public damage(amount: number): boolean {
     if (!this.isAlive) {
       return false;

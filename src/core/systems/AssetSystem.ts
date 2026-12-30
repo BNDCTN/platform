@@ -5,16 +5,12 @@ import System from "./System";
 
 type LoadedAsset = THREE.Texture | THREE.Group;
 
-/** A URL is fetched once and cached; `instantiateModel` hands out copies of it. */
+/** A URL is fetched once and cached; later loads return the same instance. */
 export default class AssetSystem extends System {
   private readonly cache = new Map<string, Promise<unknown>>();
   private readonly loadedAssets: LoadedAsset[] = [];
 
-  /**
-   * A private copy of the cached model. Cloning shares geometries and
-   * materials, so the copy is cheap; what it buys is a hierarchy the caller may
-   * scale, move and parent without every other user of the asset following.
-   */
+  /** A private copy of the cached model's hierarchy; its geometries and materials stay shared. */
   public async instantiateModel(url: string): Promise<THREE.Group> {
     return (await this.loadModel(url)).clone();
   }

@@ -19,7 +19,7 @@ const LEAF: readonly Part[] = [
   { shape: box(0.05, LEAF_HEIGHT_METERS, 0.06), at: [LEAF_WIDTH_METERS / 2 - 0.025, 0.5, 0], color: FRAME, mirrored: true },
 ];
 
-/** A post capping the wall at each side of the doorway; it stands on the wall's end, so the way through is no narrower. */
+/** Stands on the wall's end, so the way through is no narrower. */
 const POST = { widthMeters: 0.14, heightMeters: 1.32, color: 0x8f9aa3 };
 const POST_DEPTH_METERS = WALL.thicknessMeters + 0.08;
 
@@ -39,10 +39,8 @@ interface Doorway {
 }
 
 /**
- * Glass doors that slide into the wall as anyone comes up to them. They are
- * only looks: an open doorway has no collider, while a room shut for the shift
- * and the ways in from outside are walled off by the hospital's own body
- * behind leaves that stay closed.
+ * Only looks: an open doorway has no collider, and a shut one is walled off by the hospital's
+ * own body behind leaves that stay closed.
  */
 export default class SlidingDoors extends LowPolyObject {
   private readonly doorways: Doorway[];

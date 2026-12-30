@@ -3,14 +3,12 @@ import { Random, between, seededRandom } from "@/core/seededRandom";
 import type { Rect } from "./layout";
 
 /**
- * Floor and ground finishes, painted on a canvas at load. Every finish is a
- * pattern of near-white grays: the hue comes from the color of the patch it
+ * Every finish is a pattern of near-white grays: the hue comes from the color of the patch it
  * is laid on, so one tile pattern serves a green ward and a pink one.
  */
 export type Finish = "tiles" | "slabs" | "concrete" | "asphalt" | "grass" | "paving" | "zebra";
 
 interface FinishRecipe {
-  /** One copy of the pattern covers a square this wide. */
   repeatMeters: number;
   paint: (context: CanvasRenderingContext2D, random: Random) => void;
 }
@@ -25,7 +23,6 @@ const gray = (lightness: number, alpha = 1): string => {
   return `rgba(${level}, ${level}, ${level}, ${alpha})`;
 };
 
-/** Square tiles, each a shade of its own, with a darker joint between them. */
 function paintGrid(
   context: CanvasRenderingContext2D,
   random: Random,
@@ -61,7 +58,7 @@ function speckle(
   }
 }
 
-/** Soft patches of light and dark, drawn again at the far edge wherever one crosses it, so the pattern tiles. */
+/** A patch that crosses an edge is drawn again at the far edge, so the pattern tiles. */
 function mottle(
   context: CanvasRenderingContext2D,
   random: Random,
@@ -135,7 +132,6 @@ const RECIPES: Record<Finish, FinishRecipe> = {
       speckle(context, random, 3500, 3, 0.07);
     },
   },
-  /** Paving stones in a running bond. */
   paving: {
     repeatMeters: 2,
     paint: (context, random) => {
@@ -158,7 +154,6 @@ const RECIPES: Record<Finish, FinishRecipe> = {
       speckle(context, random, 600, 2, 0.06);
     },
   },
-  /** Slanted bars, white on the patch's own color: keep clear. */
   zebra: {
     repeatMeters: 1.2,
     paint: (context) => {
@@ -201,10 +196,7 @@ export interface Patch {
   y?: number;
 }
 
-/**
- * Flat patches as one geometry, their texture coordinates in world meters, so
- * a finish runs unbroken from one patch to the next.
- */
+/** Texture coordinates are in world meters, so a finish runs unbroken from one patch to the next. */
 export function patchGeometry(patches: readonly Patch[], finish: Finish): THREE.BufferGeometry {
   const { repeatMeters } = RECIPES[finish];
   const positions: number[] = [];

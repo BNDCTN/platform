@@ -15,13 +15,9 @@ export interface FigureLook {
   skin: number;
   hair: number;
   hairStyle?: HairStyle;
-  /** Worn over the hair. */
   cap?: number;
-  /** The top hangs to the knee, as a coat does. */
   hasLongCoat?: boolean;
-  /** Bare forearms, as scrubs leave them. */
   hasShortSleeves?: boolean;
-  /** Worn open over the top. */
   vest?: number;
   apron?: number;
   wearsBadge?: boolean;
@@ -30,7 +26,6 @@ export interface FigureLook {
   carriesClipboard?: boolean;
 }
 
-/** Where the limbs hang from and bend, above the floor under the figure. */
 export const FIGURE_JOINTS = {
   hipHeightMeters: 0.78,
   hipHalfWidthMeters: 0.09,
@@ -47,10 +42,9 @@ const BOARD = 0x8a6f52;
 const RUBBER = 0x2f3a44;
 
 /**
- * A person as the tables of their joints, so each can turn by itself. The body
- * stands on the floor facing +z; every other table hangs from the origin at
- * its own joint: the head from the neck, a thigh from the hip, a shin from the
- * knee, an upper arm from the shoulder and a forearm from the elbow.
+ * The body stands on the floor facing +z; every other table hangs from the origin at its own
+ * joint: the head from the neck, a thigh from the hip, a shin from the knee, an upper arm from
+ * the shoulder and a forearm from the elbow.
  */
 export interface FigureParts {
   body: readonly Part[];
@@ -59,7 +53,6 @@ export interface FigureParts {
   shin: readonly Part[];
   upperArm: readonly Part[];
   forearm: readonly Part[];
-  /** Added to the left forearm only. */
   heldInLeftHand: readonly Part[];
 }
 
@@ -108,7 +101,6 @@ const coatHem = (color: number): Part[] => [
   { shape: box(0.46, 0.34, 0.28), at: [0, 0.72, 0], color },
 ];
 
-/** A little wider than the top it is worn over, and open down the front. */
 const vest = (color: number): Part[] => [
   { shape: box(0.49, 0.36, 0.2), at: [0, 1.21, -0.045], color },
   { shape: box(0.16, 0.36, 0.1), at: [0.165, 1.21, 0.095], color, mirrored: true },
@@ -123,7 +115,6 @@ const BADGE: readonly Part[] = [
   { shape: box(0.075, 0.1, 0.012), at: [0.12, 1.23, 0.142], color: PAPER },
 ];
 
-/** Round the neck and down the chest: from above it is the dark collar that tells a doctor. */
 const STETHOSCOPE: readonly Part[] = [
   { shape: box(0.22, 0.03, 0.22), at: [0, 1.4, 0], color: RUBBER },
   { shape: box(0.025, 0.2, 0.02), at: [0.075, 1.3, 0.145], color: RUBBER, mirrored: true },

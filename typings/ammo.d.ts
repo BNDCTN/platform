@@ -94,8 +94,11 @@ declare module "ammo.js" {
       setAngularVelocity(velocity: btVector3): void;
       getAngularVelocity(): btVector3;
       applyCentralForce(force: btVector3): void;
+      /** `relativePosition` is measured from the center of mass, in world axes. */
+      applyForce(force: btVector3, relativePosition: btVector3): void;
       applyTorque(torque: btVector3): void;
       activate(forceActivation?: boolean): void;
+      isActive(): boolean;
       setCcdMotionThreshold(threshold: number): void;
       setCcdSweptSphereRadius(radius: number): void;
     }
@@ -132,9 +135,25 @@ declare module "ammo.js" {
         configuration: btDefaultCollisionConfiguration
       );
       setGravity(gravity: btVector3): void;
-      addRigidBody(body: btRigidBody): void;
+      addRigidBody(body: btRigidBody, group?: number, mask?: number): void;
       removeRigidBody(body: btRigidBody): void;
       stepSimulation(timeStep: number, maxSubSteps?: number, fixedTimeStep?: number): void;
+      rayTest(from: btVector3, to: btVector3, result: ClosestRayResultCallback): void;
+    }
+
+    /**
+     * Keeps the nearest hit of one ray. It also keeps that hit's distance as
+     * the reach of any later cast, and this build binds no way to reset it -
+     * so one callback serves one ray.
+     */
+    class ClosestRayResultCallback {
+      constructor(from: btVector3, to: btVector3);
+      hasHit(): boolean;
+      get_m_hitPointWorld(): btVector3;
+      get_m_hitNormalWorld(): btVector3;
+      get_m_collisionObject(): btCollisionObject;
+      set_m_collisionFilterGroup(group: number): void;
+      set_m_collisionFilterMask(mask: number): void;
     }
 
     function destroy(obj: unknown): void;

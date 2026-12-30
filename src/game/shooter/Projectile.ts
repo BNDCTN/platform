@@ -6,7 +6,6 @@ import { PLASMA_LIME } from "@/game/shooter/models/blaster";
 import type PhysicsSystem from "@/core/systems/PhysicsSystem";
 import type PhysicsBody from "@/core/systems/PhysicsBody";
 
-/** Where an unused round waits: below the floor, with its body switched off anyway. */
 const PARKED = new THREE.Vector3(0, -50, 0);
 
 export default class Projectile extends GameObject implements Recyclable {
@@ -19,7 +18,6 @@ export default class Projectile extends GameObject implements Recyclable {
   public init(): void {
     const pellet = new THREE.Mesh(
       this.trackGeometry(
-        // twenty faces and no more: a round is the same faceted stuff as everything it hits
         new THREE.IcosahedronGeometry(PROJECTILE.radiusMeters)
       ),
       this.track(new THREE.MeshBasicMaterial({ color: PLASMA_LIME }))
@@ -27,8 +25,7 @@ export default class Projectile extends GameObject implements Recyclable {
     this.object3d.add(pellet);
     this.object3d.position.copy(PARKED);
 
-    // a box collider of the pellet's own size: at this scale the difference from
-    // a sphere is far below what a 85 m/s round resolves anyway
+    // a box of the pellet's own size: a round this small and fast resolves no difference from a sphere
     this.body = this.trackBody(
       this.physics,
       this.physics.createBoxBody(this.object3d, {
@@ -52,11 +49,7 @@ export default class Projectile extends GameObject implements Recyclable {
     }
   }
 
-  /**
-   * Aiming is separate from `recycle` on purpose: the pool hands an entity back
-   * before the caller can say where it should go, so recycling only brings the
-   * round to life and this points it.
-   */
+  /** Separate from `recycle`: the pool recycles a round before the caller can say where it goes. */
   public launch(from: THREE.Vector3, velocity: THREE.Vector3): void {
     if (!this.body) {
       return;

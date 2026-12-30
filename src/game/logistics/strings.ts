@@ -20,7 +20,6 @@ export const STRINGS = {
     corridor: "Corridor",
   } satisfies Record<RoomId, string>,
 
-  /** Painted on the floor in front of the central store's two racks. */
   rackCaptions: {
     fullRack: "full",
     returnRack: "returns",
@@ -50,7 +49,6 @@ export const STRINGS = {
     untilShiftEnds: "left in the shift",
   },
 
-  /** On the sign over the truck's place at the ramp. */
   truck: {
     arrivesIn: (time: string) => `due in ${time}`,
     leavesIn: (time: string) => `leaves in ${time}`,

@@ -15,7 +15,6 @@ export interface HintKey {
 
 export type ScoreSoFar = Pick<ShiftReport, "total" | "stars" | "pointsToNextStar">;
 
-/** A line under the keys: a key and what it does, or a remark with no key. */
 export interface HintNote {
   key?: string;
   text: string;
@@ -39,15 +38,9 @@ const MOST_STARS = 3;
 const BANNER_SECONDS = 3.2;
 /** The shift's bar is redrawn in steps of half a percent: finer than a pixel of it, and far rarer than every frame. */
 const SHIFT_BAR_STEPS = 200;
-/** The last part of the shift, when the bar turns to the alarm color. */
 const SHIFT_ENDING_SHARE = 0.15;
 
-/**
- * The little that stays pinned to the edges of the screen during a shift: the
- * count of cylinders, the clock, the score and what the keys would do here.
- * What each place wants is said on the floor, by its door. This is handed
- * finished text and draws it; what the text says is decided by the session.
- */
+/** Handed finished text and draws it; what the text says is decided by the session. */
 export default class ShiftHud {
   private readonly root = element("div", "logi-hud");
   private readonly tallyValues = new Map<keyof CylinderTally, HTMLElement>();
@@ -94,7 +87,6 @@ export default class ShiftHud {
     this.measuredPanels = undefined;
   }
 
-  /** Where the panels sit on screen, for whatever must not be drawn over them. */
   public panelRects(): readonly DOMRect[] {
     const viewport = `${window.innerWidth}x${window.innerHeight}`;
     if (this.measuredPanels?.viewport !== viewport) {
@@ -124,7 +116,6 @@ export default class ShiftHud {
     this.tallyValues.forEach((value, tile) => setText(value, String(tally[tile])));
   }
 
-  /** The time left, and the share of the shift it is, 0 to 1, for the bar under it. */
   public setClock(secondsLeft: number, shareOfShiftLeft: number): void {
     setText(this.clock, clockTime(secondsLeft));
     const step = Math.ceil(shareOfShiftLeft * SHIFT_BAR_STEPS);

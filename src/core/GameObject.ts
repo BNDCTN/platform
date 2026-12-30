@@ -1,5 +1,4 @@
 import * as THREE from "three";
-// type-only: the instances are passed in, so no runtime dependency on the physics layer
 import type PhysicsSystem from "./systems/PhysicsSystem";
 import type PhysicsBody from "./systems/PhysicsBody";
 
@@ -18,7 +17,6 @@ export default abstract class GameObject {
 
   public init(): Promise<void> | void {}
 
-  /** Once per rendered frame. */
   public update(_deltaSeconds: number): void {}
 
   /** Once per fixed physics step - apply forces here, not in update. */

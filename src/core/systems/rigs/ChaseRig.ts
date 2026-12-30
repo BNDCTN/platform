@@ -11,6 +11,8 @@ export default class ChaseRig extends CameraRig {
   public distanceBehind: number;
   public heightAbove: number;
   public stiffness: number;
+  /** Which way the picture's top points. Write to it every frame in a world whose up depends on where you are. */
+  public readonly up = new THREE.Vector3(0, 1, 0);
 
   private readonly desiredPosition = new THREE.Vector3();
   private snappedToTarget = false;
@@ -37,6 +39,7 @@ export default class ChaseRig extends CameraRig {
     } else {
       camera.position.lerp(this.desiredPosition, 1 - Math.exp(-this.stiffness * deltaSeconds));
     }
+    camera.up.copy(this.up);
     camera.lookAt(this.target.position);
   }
 }

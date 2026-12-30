@@ -1,6 +1,6 @@
 import { ICON_BOX_PIXELS, ICON_FILL_RULE, iconOutline } from "@/game/logistics/ui/icons";
 import type { IconName } from "@/game/logistics/ui/icons";
-import { TYPEFACE_STACK } from "@/game/logistics/ui/typeface";
+import { TYPEFACE_STACK } from "@/ui/typeface";
 
 /** The same faces, ink and type as the pale slabs at the edges of the screen. */
 export const SIGN_COLORS = {
@@ -18,15 +18,12 @@ export const PLATE = {
   nickPixels: 3,
   tailHalfWidthPixels: 7,
   tailHeightPixels: 8,
-  /** The side face shows this far below the plate, which is what lifts it off the floor. */
   sideFacePixels: 4,
   /** The left part of the face catches the light, up to this share of the plate's width. */
   litShare: 0.3,
-  /** How far the edge of the lit part leans over the height of the plate, as on the slabs of the HUD. */
   litLeanPerHeight: 0.4,
 };
 
-/** Which way the tail leaves the plate: down from a plate standing over its point, up from one hanging under it. */
 export type TailPoints = "down" | "up";
 
 const BADGE_CUT_SHARE = 0.26;
@@ -42,11 +39,6 @@ export function signFont(sizePixels: number): string {
   return `800 ${sizePixels}px ${TYPEFACE_STACK}`;
 }
 
-/**
- * A slab with two corners cut and a tail from the middle of one long edge. Its
- * side face, which shows under it, takes the color that says how pressing
- * the plate is.
- */
 export function paintPlate(
   context: CanvasRenderingContext2D,
   plate: PlateBox,
@@ -95,7 +87,6 @@ export function paintIcon(
   context.restore();
 }
 
-/** A square with the same two corners cut as the plate it sits on. */
 export function paintBadge(
   context: CanvasRenderingContext2D,
   centerX: number,

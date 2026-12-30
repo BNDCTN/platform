@@ -38,9 +38,8 @@ const HAIR_STYLES: readonly HairStyle[] = ["bun", "short", "long", "short"];
 const ONE_IN_THIS_MANY_WEARS_GLASSES = 3;
 
 /**
- * The same number always dresses the same person, so a shift's staff look
- * alike on every load. Each list is a different length and is stepped through
- * at a different stride, so the combinations do not repeat within one shift.
+ * The same number always dresses the same person. Each list is a different length and is
+ * stepped through at a different stride, so the combinations do not repeat within one shift.
  */
 export function staffLook(role: StaffRole, personNumber: number): FigureLook {
   const uniforms = UNIFORMS[role];
@@ -53,7 +52,6 @@ export function staffLook(role: StaffRole, personNumber: number): FigureLook {
   };
 }
 
-/** A figure alone, seen from above. */
 export const WALKING_FOOTPRINT: Footprint = {
   halfWidthMeters: 0.3,
   halfLengthMeters: 0.3,
@@ -84,10 +82,7 @@ const handleBar = (): Part[] => [
   { shape: box(0.03, 0.2, 0.03), at: [0.24, 0.95, 0.32], color: DARK_STEEL, mirrored: true },
 ];
 
-/**
- * Things pushed along in front of a walker, in the walker's own frame: the
- * handle bar is where a figure's hands are when its arms are on a handle.
- */
+/** In the walker's own frame: the handle bar is where a figure's hands are when its arms are on a handle. */
 export const PUSHED_THINGS: Record<PushedThing, readonly Part[]> = {
   medicineCart: [
     ...handleBar(),

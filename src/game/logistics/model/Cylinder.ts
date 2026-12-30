@@ -2,10 +2,7 @@ import { RULES } from "./rules";
 
 export type CylinderState = "full" | "inUse" | "empty";
 
-/**
- * Carries no status and no place of its own: its state follows from the
- * pressure, and where it is follows from which holder has it.
- */
+/** No status and no place of its own: its state follows from the pressure, its place from its holder. */
 export default class Cylinder {
   constructor(
     public readonly id: number,

@@ -47,7 +47,6 @@ export default class FlightHud {
     this.compass.appendChild(this.compassTape);
     this.compass.appendChild(compassMarker);
 
-    // GTA-style corner cluster: [SPD tape] [attitude indicator + THR] [ALT tape]
     this.cluster = document.createElement("div");
     this.cluster.className = "attitude-cluster";
 
@@ -123,7 +122,6 @@ export default class FlightHud {
     this.compassTape.style.transform = `translateX(${offset}px)`;
   }
 
-  /** Rolls and shifts the artificial horizon to mirror the plane's attitude. */
   public setAttitude(pitchDegrees: number, rollDegrees: number): void {
     const pitch = Math.round(pitchDegrees * 2) / 2;
     const roll = Math.round(rollDegrees * 2) / 2;
@@ -201,7 +199,7 @@ export default class FlightHud {
     return ball;
   }
 
-  /** Fixed aircraft symbol: one continuous line with an integrated center vee. */
+  /** The fixed aircraft symbol. */
   private buildWaterline(): HTMLElement {
     const overlay = document.createElement("div");
     overlay.className = "adi-fixed";

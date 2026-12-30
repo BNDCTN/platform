@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import GameObject from "@/core/GameObject";
 import type PhysicsSystem from "@/core/systems/PhysicsSystem";
+import { placeOnChart } from "@/game/flight/planet";
 
 // offshore turbines at true scale: a 90 m tower with a 76 m rotor
 const TOWER_HEIGHT = 90;
@@ -15,7 +16,8 @@ export default class WindTurbine extends GameObject {
 
   constructor(
     private readonly physics: PhysicsSystem,
-    private readonly basePosition: THREE.Vector3
+    private readonly chartX: number,
+    private readonly chartZ: number
   ) {
     super();
   }
@@ -30,7 +32,6 @@ export default class WindTurbine extends GameObject {
     );
     tower.position.y = TOWER_HEIGHT / 2;
     this.enableShadows(tower);
-    this.object3d.add(tower);
 
     const nacelle = new THREE.Mesh(
       this.trackGeometry(new THREE.BoxGeometry(7.5, 7.5, 15)),
@@ -38,7 +39,6 @@ export default class WindTurbine extends GameObject {
     );
     nacelle.position.set(0, TOWER_HEIGHT, 0);
     this.enableShadows(nacelle);
-    this.object3d.add(nacelle);
 
     this.rotor = new THREE.Group();
     this.rotor.position.set(0, TOWER_HEIGHT, NACELLE_OFFSET_Z);
@@ -61,9 +61,14 @@ export default class WindTurbine extends GameObject {
       bladePivot.add(blade);
       this.rotor.add(bladePivot);
     }
-    this.object3d.add(this.rotor);
 
-    this.object3d.position.copy(this.basePosition);
+    // the root stays unturned, as the physics system needs it; the turbine stands up inside
+    const standing = new THREE.Group();
+    standing.add(tower, nacelle, this.rotor);
+    placeOnChart(standing, this.chartX, 0, this.chartZ);
+    this.object3d.position.copy(standing.position);
+    standing.position.set(0, 0, 0);
+    this.object3d.add(standing);
     this.trackBody(
       this.physics,
       this.physics.createBoxBody(this.object3d, { entity: this }, tower)

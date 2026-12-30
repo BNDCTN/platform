@@ -1,11 +1,7 @@
 /** Uniform in [0, 1). */
 export type Random = () => number;
 
-/**
- * Mulberry32. Seeded so the scenery lands in the same place on every load -
- * a layout that reshuffles itself cannot be tuned, or checked against a
- * screenshot.
- */
+/** Mulberry32. */
 export function seededRandom(seed: number): Random {
   let state = seed >>> 0;
   return () => {

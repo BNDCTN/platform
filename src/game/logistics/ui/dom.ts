@@ -1,4 +1,3 @@
-/** A tag with a class and its content, in one expression. */
 export function element<Tag extends keyof HTMLElementTagNameMap>(
   tag: Tag,
   className: string,
@@ -19,7 +18,6 @@ export function setText(target: HTMLElement, text: string): void {
 
 export const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 
-/** A picture made of flat faces, drawn in a box of the given width and height. */
 export function drawing(
   width: number,
   height: number,
@@ -34,7 +32,6 @@ export function drawing(
   return created;
 }
 
-/** One face: filled with its own color, or left to the stylesheet when it only carries a class. */
 export function face(points: string, paint: { fill: string } | { className: string }): SVGPolygonElement {
   const created = document.createElementNS(SVG_NAMESPACE, "polygon");
   created.setAttribute("points", points);

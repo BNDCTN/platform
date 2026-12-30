@@ -21,7 +21,6 @@ export interface SignPlace {
   id: string;
   /** The point the sign's tail touches. */
   at: Readonly<{ x: number; y: number; z: number }>;
-  /** Whether the plate stands over that point on screen or hangs under it. */
   plate: "over" | "under";
 }
 
@@ -41,7 +40,6 @@ const CHIP = {
   countFontPixels: 9,
   /** From the badge's center to the count's, toward the badge's upper right. */
   countOffsetPixels: 8,
-  /** How far the count sticks out past the badge it sits on. */
   countOverhangPixels: 3,
   deadlineBarBelowPlateTopPixels: 28,
   deadlineBarHeightPixels: 3,
@@ -59,7 +57,7 @@ const POP_SECONDS = 0.3;
 const POPS_FROM_MAGNIFICATION = 0.6;
 /** The usual "back" easing: it runs a tenth past the end before settling. */
 const POP_OVERSHOOT = 1.70158;
-/** A pressing sign breathes about once a second, in step with the lamp beside it. */
+/** In step with the reader lamp beside the sign. */
 const URGENT_PULSES_PER_SECOND = 1.1;
 const URGENT_SWELL = 0.08;
 
@@ -77,12 +75,6 @@ interface ChipLayout {
   widthPixels: number;
 }
 
-/**
- * What a place wants, hung by its door where the reader lamp is: an icon for
- * each kind of order with its count and the time left. The order list that
- * used to say this at the edge of the screen is gone, so the floor itself is
- * where the player looks.
- */
 export default class DoorSigns extends GameObject {
   private readonly signs = new Map<string, Sign>();
   private pulseSeconds = 0;
@@ -123,10 +115,6 @@ export default class DoorSigns extends GameObject {
     });
   }
 
-  /**
-   * A place with nothing wanted shows no sign at all, and neither does one
-   * whose badge on the edge of the screen is already saying it.
-   */
   public show(
     noticesOf: ReadonlyMap<string, readonly Notice[]>,
     saidByBadges: ReadonlySet<string>,
@@ -158,11 +146,7 @@ export default class DoorSigns extends GameObject {
   }
 }
 
-/**
- * By the lamp, on the side of the wall the room is on, so the sign lies over
- * its own room and the corridor in front of the door stays clear. The rack
- * stands on the other side of the doorway.
- */
+/** On the room's side of the wall, so the sign lies over its own room and the corridor stays clear. */
 export function signPlaceBeside(door: Door): SignPlace {
   const lamp = lampPointBeside(door);
   const roomIsSouthOfItsDoor =
@@ -282,7 +266,6 @@ function paintCount(
   context.fillText(String(quantity), centerX, centerY);
 }
 
-/** The time allowed, running out from the right, under the chip it belongs to. */
 function paintDeadlineBar(
   context: CanvasRenderingContext2D,
   left: number,

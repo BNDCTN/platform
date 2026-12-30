@@ -17,15 +17,12 @@ const ROOM_FINISHES: Record<RoomId, Finish> = {
   skhid: "concrete",
 };
 
-/** The reader's zone is the room; a line on the floor shows where it ends. */
 const ZONE_LINE = { insetMeters: 0.45, widthMeters: 0.12, heightMeters: 0.02, shade: 0.78 };
 const ROOMS_WITHOUT_READER: ReadonlySet<RoomId> = new Set<RoomId>(["ramp", "corridor"]);
 
 /**
- * A line in each department's color runs from the central store's door along
- * the corridor to that department's door. Lines to the northern doors keep to
- * the north of the corridor's middle and the nearest door takes the outermost
- * lane, so no line ever crosses another.
+ * Lines to the northern doors keep to the north of the corridor's middle and the nearest door
+ * takes the outermost lane, so no line ever crosses another.
  */
 const WAYFINDING_LANES: ReadonlyArray<{ leadsTo: LocationId; z: number }> = [
   { leadsTo: "terapia", z: 11.6 },
@@ -43,7 +40,6 @@ const WAYFINDING = {
 
 const THRESHOLD = { depthMeters: WALL.thicknessMeters + 0.06, heightMeters: 0.014, color: 0xa9b3bb };
 
-/** Along the curb the truck backs up to: stand clear until it has stopped. */
 const CURB_STRIP: Patch = {
   rect: {
     minX: ROOMS.ramp.minX + 0.25,
@@ -55,7 +51,6 @@ const CURB_STRIP: Patch = {
   y: 0.004,
 };
 
-/** The floor of every room and what is painted on it. Rooms this shift does not use are grayed. */
 export default class Floors extends LowPolyObject {
   constructor(private readonly openRooms: ReadonlySet<RoomId>) {
     super();
@@ -139,7 +134,6 @@ function shaded(color: number, shade: number): number {
   return new THREE.Color(color).multiplyScalar(shade).getHex();
 }
 
-/** East along its lane to the door's x, then across the corridor to the doorstep. */
 function wayfindingLine(door: Door, laneZ: number, color: number): Part[] {
   const { startsAtX, widthMeters, heightMeters } = WAYFINDING;
   const y = heightMeters / 2;

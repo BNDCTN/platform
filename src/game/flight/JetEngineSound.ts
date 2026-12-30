@@ -1,32 +1,19 @@
 import * as THREE from "three";
 
 const NOISE_LOOP_SECONDS = 2;
-/** Each noise source reads the buffer from a different point, so the bands are not one signal. */
 const NOISE_DECORRELATION_SECONDS = 0.37;
 
-/**
- * Spool note. A sine kept low and quiet: it should read as the engine gaining
- * power under the roar, and a bright or loud tone turns the jet into a siren.
- */
+/** Spool note, kept low and quiet: a bright or loud tone turns the jet into a siren. */
 const IDLE_SPOOL_HZ = 85;
 const FULL_SPOOL_HZ = 100;
 const FULL_SPOOL_GAIN = 0.09;
 
-/**
- * Combustion is broadband and low; everything above this is filtered away.
- * The gains are large because the filter throws away most of the noise's power
- * - they are a mix balance measured after it, not a raw amplitude.
- */
+/** The gains are a mix balance measured after the lowpass, which throws away most of the noise's power. */
 const ROAR_LOWPASS_HZ = 520;
 const IDLE_ROAR_GAIN = 0.16;
 const FULL_ROAR_GAIN = 1;
 
-/**
- * Exhaust hiss - the broadband rush that makes a turbojet sound like one, from
- * turbulent mixing behind the nozzle. It has to stay noise across a wide band:
- * a single frequency up here whistles, a band this wide reads as tearing air.
- * The band is capped at the top, or it turns into radio static.
- */
+/** A wide band: a single frequency up here whistles, and without the ceiling it turns into radio static. */
 const IDLE_HISS_FLOOR_HZ = 900;
 const FULL_HISS_FLOOR_HZ = 1500;
 const HISS_CEILING_HZ = 4800;
@@ -35,7 +22,6 @@ const HISS_CEILING_STAGES = 2;
 const IDLE_HISS_GAIN = 0.02;
 const FULL_HISS_GAIN = 0.24;
 
-/** Airframe rush - a wide band low enough that it never whistles. */
 const AIRFLOW_BANDPASS_HZ = 700;
 const AIRFLOW_BANDWIDTH_Q = 0.5;
 const FULL_AIRFLOW_GAIN = 0.35;
@@ -47,12 +33,6 @@ const SMOOTHING_SECONDS = 0.08;
 /** Below this the change is inaudible, and rescheduling every frame is wasted work. */
 const CONTROL_EPSILON = 0.002;
 
-/**
- * A jet engine built from an oscillator and filtered noise rather than a
- * sample: spool note, combustion roar, exhaust hiss and airframe rush, each
- * driven by a flight value. Roar and hiss carry the sound between them; the
- * tone only colors it.
- */
 export default class JetEngineSound {
   private readonly spool: OscillatorNode;
   private readonly spoolGain: GainNode;
@@ -113,7 +93,6 @@ export default class JetEngineSound {
     this.glide(this.spool.frequency, THREE.MathUtils.lerp(IDLE_SPOOL_HZ, FULL_SPOOL_HZ, throttle));
     this.glide(this.spoolGain.gain, FULL_SPOOL_GAIN * throttle);
     this.glide(this.roarGain.gain, THREE.MathUtils.lerp(IDLE_ROAR_GAIN, FULL_ROAR_GAIN, throttle));
-    // the exhaust brightens as well as loudens with power
     this.glide(this.hissFloor.frequency, THREE.MathUtils.lerp(IDLE_HISS_FLOOR_HZ, FULL_HISS_FLOOR_HZ, throttle));
     this.glide(this.hissGain.gain, THREE.MathUtils.lerp(IDLE_HISS_GAIN, FULL_HISS_GAIN, throttle));
     this.glide(this.airflowGain.gain, FULL_AIRFLOW_GAIN * rush);

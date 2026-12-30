@@ -6,7 +6,6 @@ export interface ShiftRecord {
   stars: number;
 }
 
-/** Best results per shift, kept in the browser. There is no server and nothing else is stored. */
 export default class Progress {
   private readonly records: Record<number, ShiftRecord> = readStored();
 
@@ -14,7 +13,6 @@ export default class Progress {
     return this.records[levelNumber];
   }
 
-  /** The first shift is always open; each later one needs a star on the shift before it. */
   public isUnlocked(levelNumber: number): boolean {
     const previous = this.records[levelNumber - 1];
     return levelNumber === 1 || (previous?.stars ?? 0) >= STARS_TO_UNLOCK_NEXT;

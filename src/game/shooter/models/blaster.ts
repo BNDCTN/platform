@@ -10,7 +10,7 @@ const FLASH_WHITE = 0xfffbe0;
 const ALONG_BARREL: Triple = [-90, 0, 0];
 const BARREL_AXIS_HEIGHT = 0.007;
 
-/** Where rounds leave it, in the same frame as the parts. */
+/** In the same frame as the parts. */
 export const BLASTER_MUZZLE: Triple = [0, BARREL_AXIS_HEIGHT, -0.395];
 
 /** Held rather than standing: the origin is the top of the grip, not the floor. */

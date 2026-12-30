@@ -1,13 +1,11 @@
 const CROSSHAIR_TICKS = ["is-top", "is-right", "is-bottom", "is-left"];
 
-/** How far each shot throws the ticks out from the center, and where that stops. */
 const BLOOM_PER_SHOT_PIXELS = 6;
 const MAX_BLOOM_PIXELS = 14;
 /** Time constant of the ticks closing back in: settled between two bursts, not between two shots. */
 const BLOOM_RECOVERY_SECONDS = 0.12;
 const HIT_MARKER_SECONDS = 0.22;
 
-/** Crosshair, readout and banner. The readout and banner reuse the shared HUD styles. */
 export default class ShooterHud {
   private readonly crosshair: HTMLElement;
   private readonly hitMarker: HTMLElement;
@@ -48,7 +46,6 @@ export default class ShooterHud {
     this.bloomPixels = Math.min(MAX_BLOOM_PIXELS, this.bloomPixels + BLOOM_PER_SHOT_PIXELS);
   }
 
-  /** A cross over the crosshair for a hit, a red one for the hit that finished the target. */
   public showHit(destroyed: boolean): void {
     this.hitMarkerSecondsLeft = HIT_MARKER_SECONDS;
     this.hitMarker.classList.toggle("is-kill", destroyed);
@@ -66,7 +63,7 @@ export default class ShooterHud {
     this.banner.textContent = text;
   }
 
-  /** Stays up for as long as it is true, unlike the banner. Empty hides it. */
+  /** An empty text hides it. */
   public setHint(text: string): void {
     if (text === this.lastHint) {
       return;

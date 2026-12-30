@@ -6,12 +6,10 @@ const VIEW_BOX = `0 0 ${ICON_BOX_PIXELS} ${ICON_BOX_PIXELS}`;
 export const ICON_FILL_RULE = "evenodd";
 
 /**
- * Drawn for this game in a 24 by 24 box, from straight edges only, the way
- * its models are built from flat faces. Filled with the text color, so one
- * icon suits every panel and every sign.
+ * Drawn in a 24 by 24 box from straight edges only. Filled with the text color, so one icon
+ * suits every panel and every sign.
  */
 const OUTLINES = {
-  /** The supplier's truck as it stands at the ramp: cab to the west, cylinders on the bed. */
   truck:
     "M2 15.2V11l2.2-3.5H9v7.7zM4 11.3l1.3-2.3h2.4v2.3z" +
     "M10 13.2h12.5v2H10zM11.6 12.6V7.5l.9-1.2V5.2h1.6v1.1l.9 1.2v5.1zM17 12.6V7.5l.9-1.2V5.2h1.6v1.1l.9 1.2v5.1z" +
@@ -24,13 +22,12 @@ const OUTLINES = {
   forward: "M14 5l7 7-7 7v-4.5H4v-5h10z",
   deliver: "M3 9.5h9V6l7 6-7 6v-3.5H3z",
   collect: "M21 9.5h-9V6l-7 6 7 6v-3.5h9z",
-  /** Points the way from a badge on the edge of the screen; drawn pointing east. */
+  /** Drawn pointing east. */
   pointer: "M4 4l17 8-17 8 4.5-8z",
 } as const;
 
 export type IconName = keyof typeof OUTLINES;
 
-/** The same outline for a canvas, which paints the signs that stand in the scene. */
 export function iconOutline(name: IconName): Path2D {
   return new Path2D(OUTLINES[name]);
 }

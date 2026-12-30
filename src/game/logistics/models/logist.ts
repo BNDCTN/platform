@@ -37,7 +37,7 @@ const wheel = (x: number, z: number): Part[] => [
   { shape: prism(6, 0.045, 0.07), at: [x, 0.1, z], color: HUB, tiltDegrees: [0, 0, 90], mirrored: true },
 ];
 
-/** The cylinder cart, front toward +z, its handle bar 1.02 m up at the back. */
+/** Front toward +z; the handle bar is 1.02 m up at the back. */
 export const CART: readonly Part[] = [
   { shape: box(0.86, 0.08, 1.19), at: [0, DECK_TOP_METERS - 0.04, 0.235], color: CART_STEEL },
   ...wheel(0.38, -0.2),
@@ -47,14 +47,13 @@ export const CART: readonly Part[] = [
   { shape: box(0.9, 0.07, 0.05), at: [0, 0.24, 0.85], color: BUMPER },
   { shape: box(0.04, 0.75, 0.04), at: [0.36, 0.65, -0.36], color: CART_DARK, mirrored: true },
   { shape: box(0.76, 0.05, 0.05), at: [0, 1.02, -0.38], color: CART_DARK },
-  // the rail that keeps the cylinders from tipping off the open back
   { shape: box(0.76, 0.03, 0.03), at: [0, 0.62, -0.36], color: CART_STEEL },
 ];
 
 const CART_COLUMN_X_METERS = [-0.2, 0.2];
 const CART_ROW_Z_METERS = [-0.12, 0.25, 0.62];
 
-/** Where each of the cart's six cylinders stands, in the cart's own frame. */
+/** In the cart's own frame. */
 export const CART_SLOTS: readonly Triple[] = CART_ROW_Z_METERS.flatMap((z) =>
   CART_COLUMN_X_METERS.map((x): Triple => [x, DECK_TOP_METERS, z])
 );

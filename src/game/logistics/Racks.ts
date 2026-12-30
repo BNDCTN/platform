@@ -20,7 +20,6 @@ const POST = { widthMeters: 0.08, heightMeters: 0.62 };
 /** Tall enough to stop the cart; the cylinders standing on it are not bodies at all. */
 const COLLIDER_HEIGHT_METERS = 1;
 
-/** The fixed racks of one shift: their looks, and one static body that keeps the cart out of them. */
 export default class Racks extends LowPolyObject {
   constructor(
     private readonly physics: PhysicsSystem,

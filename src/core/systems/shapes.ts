@@ -30,6 +30,10 @@ export function buildBoxShape(root: THREE.Object3D, boundsSource: THREE.Object3D
   return { shape: compound, children: [box] };
 }
 
+export function buildSphereShape(radiusMeters: number): BuiltShape {
+  return { shape: new Ammo.btSphereShape(radiusMeters), children: [] };
+}
+
 /**
  * One compound shape from several box parts (e.g. a ship hull plus its island
  * tiers). Each box lies along its source's own axes, so a part turned within

@@ -11,7 +11,6 @@ import {
   CYLINDER_SHOULDER,
 } from "@/game/logistics/models/cylinder";
 
-/** Where a holder's slot is in the world right now; the cart and the truck bed move. */
 export type SlotLocator = (
   holder: Holder,
   slotIndex: number,
@@ -40,9 +39,8 @@ interface Shown {
 }
 
 /**
- * Draws every cylinder of the shift where the accounting says it stands. They
- * have no bodies and are not entities: a cylinder is always in a slot, so
- * three instanced meshes redrawn from the model are all there is to it.
+ * Cylinders have no bodies and are not entities: each is always in a slot, so three instanced
+ * meshes are redrawn from the model.
  */
 export default class CylinderField extends LowPolyObject {
   private shells?: THREE.InstancedMesh;
@@ -113,7 +111,6 @@ export default class CylinderField extends LowPolyObject {
     return mesh;
   }
 
-  /** A cylinder that changed holder hops to its new slot rather than jumping there. */
   private easedPosition(cylinder: Cylinder, holder: Holder, deltaSeconds: number): THREE.Vector3 {
     let shown = this.shown.get(cylinder.id);
     if (!shown) {

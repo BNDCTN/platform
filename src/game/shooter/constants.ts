@@ -12,7 +12,7 @@ export const ARENA = {
   floorThicknessMeters: 1,
 };
 
-/** Toward the sun. The light and the disk drawn in the sky both hang along it. */
+/** Toward the sun. */
 export const SUN_DIRECTION = new THREE.Vector3(40, 60, 30).normalize();
 
 export const PROJECTILE = {
@@ -42,17 +42,14 @@ export const TARGET = {
   ranks: 3,
   columns: 5,
   spacingMeters: 5.5,
-  /** Front rank sits this far down the arena from the player's start. */
   frontRankZ: -6,
   rankDepthMeters: 9,
-  /** Each rank is offset sideways so the ones behind stay visible between them. */
   rankStaggerMeters: 2.75,
 };
 
 export const PLAYER = {
   /** Where the feet start. */
   start: new THREE.Vector3(0, 0, 32),
-  /** An adult's shoulders, eyes and weight. */
   widthMeters: 0.5,
   heightMeters: 1.8,
   eyeHeightMeters: 1.7,
@@ -65,9 +62,8 @@ export const PLAYER = {
    */
   accelerationMps2: 40,
   /**
-   * How far a jump lifts the feet. A real standing jump manages about 0.45 m
-   * and would mount nothing here; this clears a 1 m crate, which makes the
-   * cover something to stand on and not only to hide behind.
+   * A real standing jump manages about 0.45 m and would mount nothing here; this
+   * clears a 1 m crate, so the cover is something to stand on.
    */
   jumpHeightMeters: 1.2,
   /**
@@ -76,7 +72,6 @@ export const PLAYER = {
    * and a round born there is spent on the spot.
    */
   maxLookDownDegrees: 45,
-  /** Facing the front rank, so a shot taken before you touch the mouse lands. */
   lookAt: new THREE.Vector3(0, TARGET.sizeMeters / 2, TARGET.frontRankZ),
 };
 
@@ -105,7 +100,6 @@ export const SHOOTER_CONTEXTS: Record<string, ActionBindings> = {
   },
 };
 
-/** Where each target stands on the floor: ranks, each staggered behind the last. */
 export function targetPositions(): THREE.Vector3[] {
   const positions: THREE.Vector3[] = [];
   const columnSpan = (TARGET.columns - 1) * TARGET.spacingMeters;

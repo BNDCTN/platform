@@ -61,9 +61,8 @@ export function roleOf(part: Part): PartRole {
 }
 
 /**
- * One vertex-colored geometry out of many parts, so a whole model costs one
- * draw call and can be instanced. Triangles are left unshared so each face
- * keeps its own normal - that is the faceted look.
+ * One vertex-colored geometry for the whole model. Triangles are left unshared
+ * so each face keeps its own normal - that is the faceted look.
  */
 export function mergeParts(parts: readonly Part[]): THREE.BufferGeometry {
   const positions: number[] = [];

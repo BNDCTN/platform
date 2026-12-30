@@ -2,10 +2,9 @@ import * as THREE from "three";
 import GameObject from "./GameObject";
 
 export interface SpawnOptions {
-  /** Expire the entity automatically after a set time. */
   lifetime?: {
     seconds: number;
-    /** What expiry does. Destroying it is the default; a pool takes it back instead. */
+    /** Replaces the default, which is to destroy the entity. */
     onExpire?: (entity: GameObject) => void;
   };
 }
@@ -14,7 +13,6 @@ export default class World {
   public readonly scene = new THREE.Scene();
 
   private readonly entities: GameObject[] = [];
-  /** Alive and owned, but out of the scene and unstepped - where pooled entities wait. */
   private readonly dormant: GameObject[] = [];
   private readonly remainingLifetimes = new Map<GameObject, number>();
   private readonly expiryActions = new Map<GameObject, (entity: GameObject) => void>();

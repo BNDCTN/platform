@@ -1,9 +1,8 @@
 import type { Rect, RoomId } from "./layout";
 
 /**
- * Where every piece of furniture stands, as data with no three in it, so a
- * script can prove headless that nothing blocks a door, a rack's reach or a
- * walking route. What a piece looks like is in `models/furniture.ts`.
+ * Furniture placement as data with no three in it, so a script can prove headless that nothing
+ * blocks a door, a rack's reach or a walking route.
  */
 export type PropId =
   | "bed"
@@ -81,16 +80,11 @@ const EAST: QuarterTurn = 90;
 const NORTH: QuarterTurn = 180;
 const WEST: QuarterTurn = 270;
 
-/** A bed against a wall takes this much of the floor out from the wall line: half a wall and half a bed. */
+/** Half a wall and half a bed. */
 const BED_CENTER_FROM_WALL_METERS = 1.18;
 const CABINET_BESIDE_BED_METERS = 0.75;
 
-/**
- * The two wards north of the corridor share a plan: four beds with their heads
- * to the north wall, where the camera sees them whole, a desk in the south-west
- * corner and low things along the side walls. The middle stays bare for the
- * room's name and stock tiles, the south-east for the rack and its reach.
- */
+/** The middle stays bare for the room's name and stock tiles, the south-east for the rack and its reach. */
 function northWard(westWallX: number, bedside: PropId, westWallSeat: PropId): PropPlacement[] {
   const bedsX = [1.2, 3.6, 6.4, 8.8].map((fromWestWall) => westWallX + fromWestWall);
   return [
@@ -107,7 +101,6 @@ function northWard(westWallX: number, bedside: PropId, westWallSeat: PropId): Pr
   ];
 }
 
-/** Beds with their heads to a side wall, feet toward the middle of the room. */
 function bedsAlongSideWall(
   wallX: number,
   isWestWall: boolean,
@@ -143,7 +136,6 @@ const KHIRURHIIA: PropPlacement[] = [
   put("instrumentCart", 29, 21.6),
 ];
 
-/** Intensive care: every bed has a ventilator, a monitor and a drip beside it. */
 const INTENSIVE_CARE_BEDSIDE: readonly PropId[] = ["ventilator", "monitorStand", "ivStand"];
 
 const REANIMATSIIA: PropPlacement[] = [
@@ -211,7 +203,6 @@ const CORRIDOR: PropPlacement[] = [
   put("plant", 52.6, 13.5),
 ];
 
-/** A ward that is shut this shift is being redecorated: the same room, visibly out of use. */
 function redecoration(room: Rect): PropPlacement[] {
   const x = (room.minX + room.maxX) / 2;
   const z = (room.minZ + room.maxZ) / 2;
@@ -228,7 +219,6 @@ function redecoration(room: Rect): PropPlacement[] {
 
 interface RoomFurnishing {
   whenOpen: readonly PropPlacement[];
-  /** Left out for a room that simply stands empty when it is shut. */
   whenShut?: (room: Rect) => PropPlacement[];
 }
 
@@ -258,7 +248,6 @@ export function bedsOf(room: RoomId): PropPlacement[] {
   return FURNISHINGS[room].whenOpen.filter((placement) => placement.prop === "bed");
 }
 
-/** The floor a placed piece covers, its footprint turned with it. */
 export function footprintOf(placement: PropPlacement): Rect {
   const { widthMeters, depthMeters } = PROP_FOOTPRINTS[placement.prop];
   const isTurnedSideways = placement.turnDegrees === 90 || placement.turnDegrees === 270;

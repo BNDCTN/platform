@@ -45,7 +45,7 @@ const castor = (x: number, z: number): Part => ({
   mirrored: true,
 });
 
-/** Head toward -z, where the wall is; the panel over it is where the oxygen comes out of the wall. */
+/** Head toward -z, where the wall is. */
 const BED: readonly Part[] = [
   { shape: box(0.06, 0.26, 0.06), at: [0.4, 0.13, -0.9], color: DARK_STEEL, mirrored: true },
   { shape: box(0.06, 0.26, 0.06), at: [0.4, 0.13, 0.9], color: DARK_STEEL, mirrored: true },

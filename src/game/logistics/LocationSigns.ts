@@ -2,7 +2,7 @@ import * as THREE from "three";
 import LowPolyObject from "@/core/lowpoly/LowPolyObject";
 import { box, mergeParts } from "@/core/lowpoly/lowPoly";
 import type Location from "@/game/logistics/model/Location";
-import { TYPEFACE_STACK } from "@/game/logistics/ui/typeface";
+import { TYPEFACE_STACK } from "@/ui/typeface";
 import { FloorPoint, ROOMS, RoomId, centerOf } from "./layout";
 import { STRINGS } from "./strings";
 
@@ -38,7 +38,6 @@ const TILE_COLORS = {
 };
 const TINTED = 0xffffff;
 
-/** A word painted flat on the floor, centered on a point. */
 export interface FloorCaption {
   text: string;
   at: FloorPoint;
@@ -51,8 +50,8 @@ interface StockBoard {
 }
 
 /**
- * Each room's name, and for a location held to a minimum one tile per cylinder
- * of its norm: filled for a cylinder in stock, red while the stock is short.
+ * A location held to a minimum gets one tile per cylinder of its norm: filled for a cylinder in
+ * stock, red while the stock is short.
  */
 export default class LocationSigns extends LowPolyObject {
   private tiles?: THREE.InstancedMesh;
@@ -165,7 +164,6 @@ function tileColor(tile: number, stock: number, min: number, max: number): numbe
   return stock < min ? TILE_COLORS.short : TILE_COLORS.inNorm;
 }
 
-/** The text is shrunk to the canvas when a long name would not fit at full size. */
 function nameCanvas(name: string): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = NAME.canvasPixels.width;

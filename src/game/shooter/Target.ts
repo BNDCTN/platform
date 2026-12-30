@@ -86,7 +86,6 @@ export default class Target extends LowPolyObject {
     return destroyed;
   }
 
-  /** Reddens as it weakens, so a half-killed target is obvious across the arena. */
   private showDamage(): void {
     this.paint.color.copy(HURT_TINT).lerp(UNHURT_TINT, this.health.fraction);
   }

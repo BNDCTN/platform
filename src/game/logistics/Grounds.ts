@@ -181,7 +181,6 @@ const BOLLARDS: readonly Placement[] = [
   spot(54.6, 16.6),
 ];
 
-/** Backed up to the entrance on the apron, its rear doors toward the canopy. */
 const TRANSPORT_VAN_PARKED = spot(59, 10.5, EAST);
 
 const porchAt = ({ x, z, facesDegrees }: Entrance): Placement => ({
@@ -190,7 +189,6 @@ const porchAt = ({ x, z, facesDegrees }: Entrance): Placement => ({
   turnDegrees: facesDegrees,
 });
 
-/** Where the scattered trees must not land: the building with its near gardens, and everything paved. */
 const NO_TREES: readonly Rect[] = [
   rect(-3, 57, -7.5, 31),
   rect(-13, 17, -10.5, 5),
@@ -212,13 +210,12 @@ const WOODS: readonly Scatter[] = [
   { parts: BUSH, count: 60, scale: [0.9, 1.6], castsShadows: false },
 ];
 
-/** The van's light bar turns over about once a second. */
 const BEACON_PULSES_PER_SECOND = 0.9;
 const BEACON_DIMMEST = 0.45;
 
 const LAYOUT_SEED = 314;
 
-/** Everything outside the walls. None of it has a body: nothing in a shift can get out there. */
+/** None of it has a body: nothing in a shift can get out there. */
 export default class Grounds extends InstancedScenery {
   private beaconSeconds = 0;
 

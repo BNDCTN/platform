@@ -12,11 +12,7 @@ export interface WardOccupancy {
 /** Multiplied by the shift's number: each shift fills different beds, the same on every load. */
 const BED_LOTTERY_SEED = 97;
 
-/**
- * As many people resting in each ward as the accounting says draw oxygen
- * there. Nothing on the floor ever changes them: running short costs points,
- * never a patient.
- */
+/** Nothing on the floor ever changes them: running short costs points, never a patient. */
 export default class Patients extends InstancedScenery {
   constructor(
     private readonly wards: readonly WardOccupancy[],

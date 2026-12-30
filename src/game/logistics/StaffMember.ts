@@ -40,16 +40,13 @@ const KEEPS_ITS_SIDE_WITHIN_METERS = 0.15;
 const NEARS_PATH_ABOVE = 0.3;
 const WAY_ASIDE_CHECKED_EVERY_METERS = 0.4;
 const NOTICES_CART_WITHIN_METERS = 4.5;
-/** Further round than this the cart is behind them, and nobody cranes to see it. */
 const LOOKS_ROUND_UP_TO_RADIANS = THREE.MathUtils.degToRad(100);
 const OUT_OF_STEP_PER_METER_EAST = 0.37;
 const OUT_OF_STEP_PER_METER_SOUTH = 0.61;
 
 /**
- * Someone else at work on the floor. They have no body, so they can never
- * block a door or cost the player a second: they stand clear of where the
- * cart is going, walk round it when it is parked, and then go back to their
- * round.
+ * They have no body, so they can never block a door or cost the player a second: they stand
+ * clear of where the cart is going and walk round it when it is parked.
  */
 export default class StaffMember extends LowPolyObject {
   private figure?: Figure;
@@ -142,7 +139,6 @@ export default class StaffMember extends LowPolyObject {
     this.figure.animate(deltaSeconds, speedMps);
   }
 
-  /** How far the head has to turn to watch the cart go by; nothing when it is far off or behind. */
   private turnOfHeadToCart(): number | undefined {
     const cart = this.givesWayTo.object3d.position;
     const toCartX = cart.x - this.object3d.position.x;
@@ -154,7 +150,6 @@ export default class StaffMember extends LowPolyObject {
     return Math.abs(turn) < LOOKS_ROUND_UP_TO_RADIANS ? turn : undefined;
   }
 
-  /** Stopped at a waypoint that says what to face: a bed, a desk, a shelf. */
   private get isStandingToFace(): boolean {
     return this.pauseSecondsLeft > 0 && this.standsFacingDegrees !== undefined;
   }
@@ -195,10 +190,7 @@ export default class StaffMember extends LowPolyObject {
     this.nextWaypointIndex = (this.nextWaypointIndex + 1) % this.posting.route.length;
   }
 
-  /**
-   * Chooses where to stand so the cart goes by with elbow room, and says
-   * whether the round can go on meanwhile.
-   */
+  /** Returns whether the round can go on meanwhile. */
   private makeWayForCart(): boolean {
     this.readSweep();
     this.measureCartPassing();
@@ -250,10 +242,7 @@ export default class StaffMember extends LowPolyObject {
     );
   }
 
-  /**
-   * How far to step across the sweep: on the side already stood on if there is
-   * room there, even a tight one, before crossing in front of the cart.
-   */
+  /** The side already stood on, even a tight one, is preferred to crossing in front of the cart. */
   private stepClearOfCart(): number | undefined {
     const { besideMeters, roomAcrossMeters } = this.passing;
     const steppedMeters = -this.aside.x * this.sweep.z + this.aside.z * this.sweep.x;
@@ -274,7 +263,6 @@ export default class StaffMember extends LowPolyObject {
     );
   }
 
-  /** Walking on beside the cart's path is safe; walking on toward it is not. */
   private wouldWalkIntoPath(step: number): boolean {
     const { heading, sweep } = this;
     const endsOnSide = Math.sign(this.passing.besideMeters + step);
@@ -301,7 +289,6 @@ export default class StaffMember extends LowPolyObject {
     return (cartMps > CART_PARKED_BELOW_MPS ? cartMps : 0) + ownMps;
   }
 
-  /** Whether every pace of a step this far across the sweep is on free floor. */
   private hasWayAside(meters: number): boolean {
     const paces = Math.ceil(Math.abs(meters) / WAY_ASIDE_CHECKED_EVERY_METERS);
     for (let pace = 1; pace <= paces; pace++) {

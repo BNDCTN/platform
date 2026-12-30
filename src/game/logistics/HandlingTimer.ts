@@ -2,9 +2,8 @@ import type { HandlingRequest } from "@/game/logistics/model/handling";
 import { RULES } from "@/game/logistics/model/rules";
 
 /**
- * Moving one cylinder takes time, and holding the key keeps moving them. A key
- * repeat raises no press edge in the input system, so the repeat is counted
- * here from the key simply being down.
+ * A key repeat raises no press edge in the input system, so the repeat is counted here from the
+ * key simply being down.
  */
 export default class HandlingTimer {
   private current?: HandlingRequest;

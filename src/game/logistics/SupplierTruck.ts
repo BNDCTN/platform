@@ -4,13 +4,11 @@ import { SUPPLIER_TRUCK, TRUCK_BED, truckBedSlot } from "@/game/logistics/models
 import type FloorClock from "./FloorClock";
 import { ROOMS, Rect } from "./layout";
 
-/** The tailgate stops just short of the ramp's curb, on the line of the ramp's door. */
 const TAILGATE_GAP_METERS = 0.35;
 const PARKED = {
   x: ROOMS.ramp.minX - TAILGATE_GAP_METERS - TRUCK_BED.lengthMeters / 2,
   z: (ROOMS.ramp.minZ + ROOMS.ramp.maxZ) / 2,
 };
-/** The cab's middle is this far west of the bed's, and its roof beacon ends this high. */
 const CAB = { westOfBedMiddleMeters: 3.4, beaconTopMeters: 2.12, clearOfBeaconMeters: 0.25 };
 /** Where the truck's sign is pinned, whether the truck has come yet or not. */
 export const OVER_THE_PARKED_CAB = {
@@ -25,7 +23,6 @@ const TOP_SPEED_MPS = 9;
 const ACCELERATION_MPS2 = 6;
 /** Speed falls off with the distance left over this long, which is what makes the stop soft. */
 const BRAKING_SECONDS = 0.6;
-/** The roof beacon turns over about once a second for as long as the truck is in the yard. */
 const BEACON_PULSES_PER_SECOND = 1.1;
 const BEACON_DIMMEST = 0.3;
 

@@ -4,19 +4,19 @@ import ContrailRibbon from "./ContrailRibbon";
 import type F16 from "./F16";
 import type CameraSystem from "@/core/systems/CameraSystem";
 
-/** Tip vortices thicken as the wing works harder, and are dense well past level flight. */
 const VORTEX_ONSET_LOAD_FACTOR = 2.2;
 const VORTEX_FULL_LOAD_FACTOR = 5.5;
-/** A thinner streamer that is simply there whenever the engine is pushing. */
 const POWERED_TRAIL_STRENGTH = 0.4;
 
 export default class Contrails extends GameObject {
+  /** 1 in daylight. The trails are drawn unlit, so darkness has to be set by hand. */
+  public brightness = 1;
+
   private readonly ribbons: ContrailRibbon[] = [];
   private readonly cameraPosition = new THREE.Vector3();
 
   constructor(
     private readonly f16: F16,
-    // the rig behind the camera can change; the camera it points is the system's
     private readonly cameras: CameraSystem
   ) {
     super();
@@ -36,6 +36,7 @@ export default class Contrails extends GameObject {
     const origins = this.f16.sampleTrailOrigins();
 
     this.ribbons.forEach((ribbon, index) => {
+      ribbon.material.color.setScalar(this.brightness);
       if (strength > 0) {
         ribbon.emit(origins[index], strength);
       }
@@ -48,7 +49,6 @@ export default class Contrails extends GameObject {
   }
 
   public dispose(): void {
-    // each ribbon owns the buffers it built, so it releases them itself
     this.ribbons.forEach((ribbon) => ribbon.dispose());
     super.dispose();
   }

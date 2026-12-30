@@ -17,7 +17,6 @@ export interface ShiftCard {
   stars: number;
 }
 
-/** Something on a screen that can be taken: it stands for an action, the same one its key raises. */
 interface Option {
   action: string;
   element: HTMLElement;
@@ -33,12 +32,9 @@ const WINDOW_MARGIN_PIXELS = 10;
 const FULL_SIZE = 1;
 
 /**
- * The screens that cover the floor: choosing a shift, the pause and the
- * report. Every option can be taken three ways - its own key, the arrows and
- * Enter, or a click - and all three are read from the input system: this class
- * listens to nothing, it only asks the page which option the cursor is on, and
- * how big the window is. A window too small for a card shows the whole card
- * smaller: a menu never scrolls.
+ * Every option can be taken three ways - its own key, the arrows and Enter, or a click - and all
+ * three are read from the input system: this class listens to nothing. A window too small for a
+ * card shows the whole card smaller: a menu never scrolls.
  */
 export default class ShiftScreens {
   private readonly card = element("div", "logi-screen-card");

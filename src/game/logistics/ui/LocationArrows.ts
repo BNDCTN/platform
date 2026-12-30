@@ -59,10 +59,8 @@ interface Badge {
 }
 
 /**
- * For every location that is out of the picture, a badge on the edge of the
- * screen pointing the way to it and saying what it wants, as the sign by its
- * door would. These trail the scene by a frame, which is invisible on
- * something that only ever sits at the edge.
+ * These trail the scene by a frame, which is invisible on something that only ever sits at the
+ * edge.
  */
 export default class LocationArrows {
   private readonly root = element("div", "logi-arrows");
@@ -153,11 +151,9 @@ export default class LocationArrows {
 }
 
 /**
- * `x` and `y` are in the camera's -1 to 1 picture, y up. The badge is slid from
- * the middle of the screen along the ray to them until it meets the edge
- * margin. One that lands on a panel there steps straight in from its edge;
- * one whose place is in the picture but under a panel leaves the panel by
- * its nearest side, so it stays next to the place it speaks for.
+ * `x` and `y` are in the camera's -1 to 1 picture, y up. A badge that lands on a panel steps
+ * straight in from its edge; one whose place is in the picture but under a panel leaves the
+ * panel by its nearest side, so it stays next to the place it speaks for.
  */
 function placedOnEdge(
   badge: Badge,
@@ -189,10 +185,8 @@ function placedOnEdge(
 }
 
 /**
- * Signs hang by doors, and the doors stand in two rows along one corridor, so
- * several places are often the same way off and their badges land on one
- * spot. Those sharing an edge are moved apart along it, kept in the order
- * they lie in.
+ * The doors stand in two rows along one corridor, so several places are often the same way off
+ * and their badges land on one spot. Those sharing an edge are moved apart along it, in order.
  */
 function spreadAlongEdges(
   placements: readonly Placement[],
@@ -256,7 +250,6 @@ function isInside(rect: ScreenRect, point: ScreenPoint): boolean {
   return point.x > rect.left && point.x < rect.right && point.y > rect.top && point.y < rect.bottom;
 }
 
-/** A point inside the rectangle leaves it by the side that faces the middle of the screen; any other point stays. */
 function steppedIn(rect: ScreenRect, point: ScreenPoint, inward: Inward): ScreenPoint {
   if (!isInside(rect, point)) {
     return point;

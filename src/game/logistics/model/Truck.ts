@@ -8,9 +8,8 @@ export type TruckEvent = "truckArrived" | "truckLeavingSoon" | "truckLeft";
 export const TRUCK_BED_ID = "truckBed";
 
 /**
- * The supplier's truck keeps to the level's schedule whatever the player does.
- * Its bed has a reader of its own, so a cylinder stays accounted for until the
- * truck drives off with it.
+ * Keeps to the level's schedule whatever the player does. Its bed has a reader of its own, so a
+ * cylinder stays accounted for until the truck drives off with it.
  */
 export default class Truck {
   /** Present only while the truck stands at the ramp. */
@@ -66,10 +65,7 @@ export default class Truck {
     }
   }
 
-  /**
-   * Whatever stands in the bed leaves the accounting. The supplier's own
-   * cylinders that were never unloaded go back free of charge.
-   */
+  /** The supplier's own cylinders that were never unloaded go back free of charge. */
   private leave(): void {
     const leaving = this.bed?.removeAll() ?? [];
     leaving

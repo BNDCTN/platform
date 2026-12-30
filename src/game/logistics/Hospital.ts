@@ -10,7 +10,6 @@ const WALL_COLORS: Record<WallPieceKind, number> = {
   curb: 0x8f999f,
   closedDoor: 0x9aa4ab,
 };
-/** A darker coping along the top of every wall, which is what outlines the rooms from above. */
 const COPING = { overhangMeters: 0.04, heightMeters: 0.06, color: 0xcfc8b8 };
 const WALL_HEIGHTS_METERS: Record<WallPieceKind, number> = {
   wall: WALL.heightMeters,
@@ -34,10 +33,6 @@ const SHADOW = {
   normalBiasMeters: 0.04,
 };
 
-/**
- * Walls, the floor the cart rolls on and the light. A room this shift does not
- * use has its doorway walled off, and so has every way in from outside.
- */
 export default class Hospital extends LowPolyObject {
   private sun?: THREE.DirectionalLight;
 

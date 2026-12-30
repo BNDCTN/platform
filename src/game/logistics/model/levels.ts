@@ -13,7 +13,6 @@ interface LocationTraits {
   norm: StockNorm;
 }
 
-/** What stays true of a location on every shift; a level adds its rack and starting stock. */
 const TRAITS: Record<LocationId, LocationTraits> = {
   central: { kind: "centralStore", consumptionPosts: 0, beds: 0, norm: { min: 0, max: 16 } },
   terapia: { kind: "ward", consumptionPosts: 1, beds: 4, norm: { min: 1, max: 3 } },

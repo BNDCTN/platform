@@ -1,18 +1,23 @@
 import * as THREE from "three";
-import { DECK_CENTER_Z, DECK_LENGTH, DECK_WIDTH, RUNWAY_HALF_WIDTH } from "../deckLayout";
+import { TYPEFACE_STACK } from "@/ui/typeface";
+import {
+  ARRESTING_WIRES_FROM_STERN,
+  DECK_CENTER_Z,
+  DECK_LENGTH,
+  DECK_WIDTH,
+  RUNWAY_HALF_WIDTH,
+} from "@/game/flight/deckLayout";
 
 const TEXTURE_WIDTH = 4096;
-const TEXTURE_HEIGHT = 768;
+const TEXTURE_HEIGHT = 1024;
 
-/** Both axes resolve to ~12.3 px per meter, so markings keep their proportions. */
+/** Both axes resolve to 12-13 px per meter, so markings keep their proportions. */
 const px = (meters: number): number => (meters * TEXTURE_WIDTH) / DECK_LENGTH;
 const pz = (meters: number): number => (meters * TEXTURE_HEIGHT) / DECK_WIDTH;
 
-/** Deck coordinates as canvas pixels. */
 const atX = (deckX: number): number => px(deckX + DECK_LENGTH / 2);
 const atZ = (deckZ: number): number => pz(deckZ - DECK_CENTER_Z + DECK_WIDTH / 2);
 
-/** Positions measured from either end of the deck. */
 const fromStern = (meters: number): number => atX(-DECK_LENGTH / 2 + meters);
 const fromBow = (meters: number): number => atX(DECK_LENGTH / 2 - meters);
 
@@ -26,17 +31,21 @@ const EDGE_LINE_M = 0.3;
 const CENTERLINE_M = 0.45;
 const FOUL_LINE_M = 0.45;
 
-const CATAPULT_TRACK = { fromStern: 19, fromBow: 11, offset: 9, width: 0.8 };
+/** 94 m of track, as on the real ship. */
+const CATAPULT_TRACK = { lengthM: 94, fromBow: 11, offset: 7, width: 0.8 };
 const CENTERLINE_END_MARGIN_M = 8;
-const ARRESTING_BAR_COUNT = 4;
-const ARRESTING_BAR_SPACING_M = 14;
-const ARRESTING_BAR_FIRST_M = 65;
 const ARRESTING_BAR_WIDTH_M = 0.5;
 const CHEVRON = { count: 5, fromBowM: 6, spacingM: 7, depthM: 5, insetM: 2, widthM: 0.8 };
-const PARKING_LINE_INSET_M = 9;
-const DECK_NUMBER = { text: "07", heightM: 12, fromSternM: 24 };
+const PARKING_LINE_Z_M = 20.5;
+/** [stern x, bow x, inboard z, outboard z]. */
+const ELEVATORS: ReadonlyArray<readonly [number, number, number, number]> = [
+  [-96, -70, 23.5, 36.4],
+  [8, 34, 23.5, 36.4],
+  [-22, 4, -26, -39.4],
+];
+const ELEVATOR_LINE_M = 0.35;
+const DECK_NUMBER = { text: "07", heightM: 12, fromSternM: 44 };
 
-/** Procedural carrier deck: asphalt, a darker landing strip, and its markings. */
 export default function createDeckTexture(): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = TEXTURE_WIDTH;
@@ -54,7 +63,8 @@ export default function createDeckTexture(): THREE.CanvasTexture {
     paintFoulLine(context);
     paintArrestingBars(context);
     paintBowChevrons(context);
-    paintParkingLine(context);
+    paintParkingLines(context);
+    paintElevators(context);
     paintDeckNumber(context);
     context.globalAlpha = 1;
   }
@@ -65,12 +75,11 @@ export default function createDeckTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-/** Fine per-pixel grain, soft worn patches, light chips - asphalt without an image asset. */
 function paintAsphalt(context: CanvasRenderingContext2D): void {
   const image = context.createImageData(TEXTURE_WIDTH, TEXTURE_HEIGHT);
   const pixels = image.data;
   for (let i = 0; i < pixels.length; i += 4) {
-    const value = 62 + (Math.random() - 0.5) * 44;
+    const value = 70 + (Math.random() - 0.5) * 12;
     pixels[i] = value;
     pixels[i + 1] = value;
     pixels[i + 2] = value + 3;
@@ -90,17 +99,16 @@ function paintAsphalt(context: CanvasRenderingContext2D): void {
     context.fillRect(centerX - radius, centerY - radius, radius * 2, radius * 2);
   }
 
-  paintSpeckles(context, 24000, 0, TEXTURE_HEIGHT, () => 90 + Math.floor(Math.random() * 40));
+  paintSpeckles(context, 9000, 0, TEXTURE_HEIGHT, () => 80 + Math.floor(Math.random() * 30));
 }
 
-/** The landing strip wears a darker, more scrubbed surface than the rest of the deck. */
 function paintLandingStrip(context: CanvasRenderingContext2D): void {
   const top = atZ(-RUNWAY_HALF_WIDTH);
   const height = atZ(RUNWAY_HALF_WIDTH) - top;
   context.fillStyle = "rgba(14, 17, 24, 0.42)";
   context.fillRect(0, top, TEXTURE_WIDTH, height);
   // re-speckle so the darkened strip keeps the asphalt grain
-  paintSpeckles(context, 14000, top, height, () => 70 + Math.floor(Math.random() * 40));
+  paintSpeckles(context, 5000, top, height, () => 66 + Math.floor(Math.random() * 30));
 }
 
 function paintSpeckles(
@@ -117,10 +125,9 @@ function paintSpeckles(
   }
 }
 
-/** Two scuffed rails running forward, where the shuttle would ride. */
 function paintCatapultTracks(context: CanvasRenderingContext2D): void {
-  const startX = fromStern(CATAPULT_TRACK.fromStern);
   const endX = fromBow(CATAPULT_TRACK.fromBow);
+  const startX = endX - px(CATAPULT_TRACK.lengthM);
   context.fillStyle = CATAPULT_COLOR;
   for (const side of [-1, 1]) {
     const centerY = atZ(side * CATAPULT_TRACK.offset);
@@ -135,10 +142,8 @@ function paintCatapultTracks(context: CanvasRenderingContext2D): void {
 
 function paintDeckEdges(context: CanvasRenderingContext2D): void {
   context.fillStyle = MARKING_COLOR;
-  // the port edge doubles as the landing strip's port boundary
+  // the starboard boundary is the dashed foul line
   context.fillRect(0, atZ(-RUNWAY_HALF_WIDTH), TEXTURE_WIDTH, pz(EDGE_LINE_M));
-  const starboardEdge = atZ(DECK_CENTER_Z + DECK_WIDTH / 2);
-  context.fillRect(0, starboardEdge - pz(EDGE_LINE_M), TEXTURE_WIDTH, pz(EDGE_LINE_M));
 }
 
 function paintCenterline(context: CanvasRenderingContext2D): void {
@@ -152,7 +157,6 @@ function paintCenterline(context: CanvasRenderingContext2D): void {
   );
 }
 
-/** Dashed boundary between the landing area and the parking side of the deck. */
 function paintFoulLine(context: CanvasRenderingContext2D): void {
   const y = atZ(RUNWAY_HALF_WIDTH) - pz(FOUL_LINE_M);
   const dash = px(6);
@@ -163,19 +167,16 @@ function paintFoulLine(context: CanvasRenderingContext2D): void {
   }
 }
 
-/** Short cross bars where the arresting wires lie, aft of midships. */
 function paintArrestingBars(context: CanvasRenderingContext2D): void {
   const top = atZ(-RUNWAY_HALF_WIDTH);
   const height = atZ(RUNWAY_HALF_WIDTH) - top;
   context.fillStyle = MARKING_COLOR;
 
-  for (let i = 0; i < ARRESTING_BAR_COUNT; i++) {
-    const x = fromStern(ARRESTING_BAR_FIRST_M + i * ARRESTING_BAR_SPACING_M);
-    context.fillRect(x, top, px(ARRESTING_BAR_WIDTH_M), height);
-  }
+  ARRESTING_WIRES_FROM_STERN.forEach((meters) => {
+    context.fillRect(fromStern(meters), top, px(ARRESTING_BAR_WIDTH_M), height);
+  });
 }
 
-/** Yellow bow ramp chevrons, thin enough to read as paint rather than blocks. */
 function paintBowChevrons(context: CanvasRenderingContext2D): void {
   const top = atZ(-RUNWAY_HALF_WIDTH) + pz(CHEVRON.insetM);
   const bottom = atZ(RUNWAY_HALF_WIDTH) - pz(CHEVRON.insetM);
@@ -194,24 +195,37 @@ function paintBowChevrons(context: CanvasRenderingContext2D): void {
   }
 }
 
-/** Dashed taxi line through the parking area on the starboard side. */
-function paintParkingLine(context: CanvasRenderingContext2D): void {
-  const y = atZ(DECK_CENTER_Z + DECK_WIDTH / 2 - PARKING_LINE_INSET_M);
+function paintParkingLines(context: CanvasRenderingContext2D): void {
   const dash = px(4);
   const gap = px(5);
   context.fillStyle = PARKING_COLOR;
-  for (let x = px(10); x < TEXTURE_WIDTH - px(10); x += dash + gap) {
-    context.fillRect(x, y, dash, pz(0.35));
+  for (const side of [-1, 1]) {
+    const y = atZ(side * PARKING_LINE_Z_M);
+    for (let x = px(10); x < TEXTURE_WIDTH - px(10); x += dash + gap) {
+      context.fillRect(x, y, dash, pz(0.35));
+    }
   }
+}
+
+function paintElevators(context: CanvasRenderingContext2D): void {
+  context.strokeStyle = MARKING_COLOR;
+  context.lineWidth = px(ELEVATOR_LINE_M);
+  context.lineJoin = "miter";
+  ELEVATORS.forEach(([sternX, bowX, inboardZ, outboardZ]) => {
+    const top = Math.min(atZ(inboardZ), atZ(outboardZ));
+    const height = Math.abs(atZ(outboardZ) - atZ(inboardZ));
+    context.strokeRect(atX(sternX), top, atX(bowX) - atX(sternX), height);
+  });
 }
 
 function paintDeckNumber(context: CanvasRenderingContext2D): void {
   const size = Math.round(px(DECK_NUMBER.heightM));
   context.save();
   context.translate(fromStern(DECK_NUMBER.fromSternM), atZ(0));
-  context.rotate(-Math.PI / 2);
+  // read from the stern, looking up the deck toward the bow
+  context.rotate(Math.PI / 2);
   context.fillStyle = MARKING_COLOR;
-  context.font = `bold ${size}px Consolas, monospace`;
+  context.font = `800 ${size}px ${TYPEFACE_STACK}`;
   context.textAlign = "center";
   context.textBaseline = "middle";
   context.fillText(DECK_NUMBER.text, 0, 0);

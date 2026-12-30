@@ -27,15 +27,13 @@ import {
 } from "./constants";
 
 /**
- * Rounds leave the blaster, which sits low and right of the eye, so they are
- * aimed to cross the line of sight at this range: the middle rank from the
- * player's start. Nearer or farther they pass a hand's width off the crosshair.
+ * Rounds leave the blaster, low and right of the eye, so they are aimed to cross
+ * the line of sight at this range: the middle rank from the player's start.
  */
 const SIGHTED_IN_AT_METERS = 47;
 /**
- * Upward speed that makes the round's arc come back down through the line of
- * sight at that same range, the way a rifle's sights are zeroed. Without it a
- * round aimed at the middle of a back-rank critter lands at its feet.
+ * Upward speed that brings the round's arc back down through the line of sight
+ * at that same range, the way a rifle's sights are zeroed.
  */
 const SIGHT_LIFT_MPS =
   (-SHOOTER_GRAVITY_Y * SIGHTED_IN_AT_METERS) / PROJECTILE.muzzleSpeedMps / 2;
@@ -158,7 +156,6 @@ export default class ShooterGame implements Game {
     }
     const round = this.pool.acquire(PROJECTILE.lifetimeSeconds);
     if (!round) {
-      // an empty pool declines rather than allocating mid-frame
       this.showBanner("OUT OF ROUNDS");
       return;
     }
@@ -188,7 +185,6 @@ export default class ShooterGame implements Game {
     if (!round || !this.pool) {
       return;
     }
-    // a round is spent whatever it hit; only a target also scores
     this.pool.release(round);
 
     const target = entityOf(a, Target) ?? entityOf(b, Target);
@@ -235,7 +231,6 @@ export default class ShooterGame implements Game {
   }
 }
 
-/** The entity behind a body, when it is the kind asked for. */
 function entityOf<T>(body: PhysicsBody, kind: new (...args: never[]) => T): T | undefined {
   return body.entity instanceof kind ? body.entity : undefined;
 }

@@ -22,7 +22,7 @@ interface CallOrder extends Order {
   cylinderIdsPresentAtCall: ReadonlySet<number>;
 }
 
-/** One line of the order list. Collect orders of one location share a line. */
+/** Collect orders of one location share a row. */
 export interface OrderRow {
   kind: OrderKind;
   locationId: LocationId;
@@ -90,10 +90,7 @@ export default class OrderBook {
     });
   }
 
-  /**
-   * One delivered cylinder answers one call, the oldest it can. Returns
-   * whether it did, and whether that was inside the deadline.
-   */
+  /** One delivered cylinder answers one call, the oldest it can; undefined when it answers none. */
   public answerCall(
     locationId: LocationId,
     delivered: Cylinder,
@@ -129,9 +126,8 @@ export default class OrderBook {
   }
 
   /**
-   * Deliver orders that stayed open past the deadline, closed late or still
-   * open now. Closing one on time earns nothing: otherwise letting a ward run
-   * short and then rescuing it would pay.
+   * Closing a deliver order on time earns nothing: otherwise letting a ward run short and then
+   * rescuing it would pay.
    */
   public lateDeliveries(nowSeconds: number): number {
     return this.deliveries.filter(

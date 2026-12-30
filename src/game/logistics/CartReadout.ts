@@ -16,11 +16,7 @@ export interface CartSlotReading {
   fillShare: number;
 }
 
-/**
- * At the game's 40 pixels to the meter the cart is 35 pixels wide, too small
- * to hang a number over each of its six cylinders, so they are shown once
- * more in a row at a size that reads.
- */
+/** At the game's 40 pixels to the meter the cart is 35 pixels wide: too small to hang a number over each cylinder. */
 const CANVAS_PIXELS = { width: 186, height: 64 };
 const CANVAS_MARGIN_PIXELS = 3;
 const READOUT_PLATE = { heightPixels: 48, paddingPixels: 9 };
@@ -32,21 +28,15 @@ const CELL = {
 };
 const FREE_SLOT = { dashPixels: [3, 2], outlinePixels: 1.5 };
 
-/**
- * Over the head of the logist and just past the front of a cart that points
- * north: any higher and it reaches the signs of the doors across the corridor.
- */
+/** Any higher and the plate reaches the signs of the doors across the corridor. */
 const PLATE_OVER = { heightMeters: 2.1, northOfLogistMeters: 0.4 };
-/** Past the front of a cart that points south. */
 const PLATE_UNDER = { southOfLogistMeters: 1.1 };
 const FADE_SECONDS = 0.18;
 const BARELY_SHOWN = 0.01;
 
 /**
- * The pressure of every cylinder on the cart, floating by the cart while the
- * logist stands at a rack, which is when cylinders are handled and the
- * numbers matter. Anywhere else the cylinders' own colors are enough, and a
- * plate in the corridor would only cover the signs by the doors.
+ * Shown only while the logist stands at a rack: in the corridor a plate would cover the signs
+ * by the doors.
  */
 export default class CartReadout extends GameObject {
   private readonly picture = new ScreenSizedSprite(CANVAS_PIXELS.width, CANVAS_PIXELS.height);
@@ -76,11 +66,7 @@ export default class CartReadout extends GameObject {
     this.picture.sprite.visible = this.shownShare > BARELY_SHOWN;
   }
 
-  /**
-   * The plate goes to the far side of the logist from the rack in reach, so
-   * it never covers it. An empty cart has nothing to read, and neither has
-   * one seen from as far off as the overview.
-   */
+  /** The plate hangs on the far side of the logist from the rack in reach, so it never covers it. */
   public show(
     slots: ReadonlyArray<CartSlotReading | undefined>,
     rackInReach: FloorPoint | undefined,

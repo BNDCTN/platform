@@ -3,9 +3,8 @@ import type { LocationId } from "@/game/logistics/model/LevelDefinition";
 import { CENTRAL_RETURN_RACK_ID } from "@/game/logistics/model/ShiftModel";
 
 /**
- * One floor of one building, 54 m by 24 m. x runs east and z runs south from
- * the north-west corner, so the plan reads the same as the screen: the camera
- * keeps north at the top.
+ * One floor, 54 m by 24 m. x runs east and z runs south from the north-west corner, so the plan
+ * reads the same as the screen: the camera keeps north at the top.
  */
 export type RoomId = LocationId | "ramp" | "corridor";
 
@@ -34,9 +33,7 @@ export const ROOMS: Record<RoomId, Rect> = {
   reanimatsiia: { minX: 40, maxX: 52, minZ: 14, maxZ: 24 },
 };
 
-/** A gap in a wall that a pair of glass leaves stands in. */
 export interface WallOpening extends FloorPoint {
-  /** The direction of the wall the opening is cut into. */
   wallRunsAlong: "x" | "z";
 }
 
@@ -66,12 +63,7 @@ export interface Entrance extends WallOpening {
   hasCanopy: boolean;
 }
 
-/**
- * The ways in from outside: where the garden path meets the corridor, and at
- * its east end, on the apron where patient transport pulls up. Nobody passes
- * through one during a shift, so the wall's body runs on behind leaves that
- * stay shut.
- */
+/** Nobody passes through one during a shift, so the wall's body runs on behind leaves that stay shut. */
 export const ENTRANCES: readonly Entrance[] = [
   { x: 36, z: 14, wallRunsAlong: "x", facesDegrees: 0, hasCanopy: false },
   { x: 54, z: 12, wallRunsAlong: "z", facesDegrees: 90, hasCanopy: true },
@@ -126,7 +118,6 @@ export interface WallPiece {
   kind: WallPieceKind;
 }
 
-/** Every stretch of wall as a box, with a gap left at each door that is open this shift. */
 export function wallPieces(openRooms: ReadonlySet<RoomId>): WallPiece[] {
   const openings: WalledOpening[] = [
     ...DOORS.map((door) => ({ ...door, isWalledOff: !openRooms.has(door.leadsTo) })),
@@ -187,10 +178,7 @@ interface RackPlacement {
   rowStepZ: 1 | -1;
 }
 
-/**
- * Racks stand just inside each door, about 3 m of walking from it, which is
- * the allowance the level balance was simulated with.
- */
+/** Racks stand about 3 m of walking inside each door: the allowance the level balance was simulated with. */
 const RACK_PLACEMENTS: Record<string, RackPlacement> = {
   central: { firstSlot: { x: 11.5, z: 6.5 }, rowStepZ: 1 },
   [CENTRAL_RETURN_RACK_ID]: { firstSlot: { x: 7, z: 6.5 }, rowStepZ: 1 },
@@ -203,7 +191,6 @@ const RACK_PLACEMENTS: Record<string, RackPlacement> = {
 
 const LONGEST_SINGLE_ROW_SLOTS = 6;
 
-/** A rack too long for one row is split into two equal ones. */
 export function slotColumns(slotCount: number): number {
   return slotCount > LONGEST_SINGLE_ROW_SLOTS ? Math.ceil(slotCount / 2) : slotCount;
 }
@@ -230,10 +217,6 @@ export function rackFootprint(rackId: string, slotCount: number): Rect {
   };
 }
 
-/**
- * Whether someone this far from every wall can stand here: inside a room, or
- * in a doorway between two.
- */
 export function isOpenFloor(point: FloorPoint, clearanceMeters: number): boolean {
   const isInARoom = Object.values(ROOMS).some((room) =>
     contains(grownBy(room, -clearanceMeters), point)
@@ -241,7 +224,6 @@ export function isOpenFloor(point: FloorPoint, clearanceMeters: number): boolean
   return isInARoom || DOORS.some((door) => contains(doorway(door, clearanceMeters), point));
 }
 
-/** Open floor that none of these things stands on, for someone who keeps this far from each of them. */
 export function standingRoom(
   obstacles: readonly Rect[],
   clearanceMeters: number
@@ -251,7 +233,6 @@ export function standingRoom(
     isOpenFloor(point, clearanceMeters) && !keptClear.some((rect) => contains(rect, point));
 }
 
-/** The strip through the wall that joins the two rooms' open floor. */
 function doorway(door: Door, clearanceMeters: number): Rect {
   const alongWall = DOOR_WIDTH_METERS / 2 - clearanceMeters;
   const halfX = door.wallRunsAlong === "x" ? alongWall : clearanceMeters;

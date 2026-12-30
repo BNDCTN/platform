@@ -61,7 +61,7 @@ sequenceDiagram
     participant G as Game
     participant W as World
 
-    I->>E: new Engine()
+    I->>E: new Engine(options)
     I->>E: resize / attach canvas
     I->>E: start(game)
     E->>S: initialize() — in declaration order
@@ -98,7 +98,8 @@ flowchart TD
     F1 --> G["Game.update(dt, ctx)<br/><i>one-shot input, HUD</i>"]
     G --> H["CameraSystem.update(dt)"]
     H --> I["AudioSystem.update(dt)"]
-    I --> J["RenderSystem.render(scene, camera)"]
+    I --> I2["RenderSystem.holdFrameRate(frame time)<br/><i>fewer pixels if the last frames were slow</i>"]
+    I2 --> J["RenderSystem.render(scene, camera)"]
     J --> K["InputSystem.endFrame()<br/><i>clears press edges + mouse delta</i>"]
     K --> L["onFrameEnd()"]
 
@@ -205,14 +206,49 @@ Three constraints the physics layer cannot check for you:
 2. **Position first, rotate never** — the body is built unrotated; apply rotation afterwards through physics.
 3. Do not spawn overlapping another body, or the solver ejects it violently.
 
-Shapes available: `createBoxBody`, `createCompoundBoxBody`, `createConvexHullBody`.
+Shapes available: `createBoxBody`, `createCompoundBoxBody`, `createConvexHullBody`,
+`createSphereBody`.
 
 `createCompoundBoxBody` takes a list of parts under the root and gives each one
 its own box, laid along **that part's own axes**: a crate turned 30° within the
 root gets a box turned 30°, not the wider world-aligned box around it. Each box
 is measured from the part's mesh vertices, so scale is already in it.
 `createBoxBody` still measures one world-aligned box, so its source should sit
-square to the world.
+square to the world. `createSphereBody(object3d, radiusMeters)` measures nothing:
+it is a ball of the stated radius around the object's origin.
+
+A handle moves its body by forces, in newtons and world axes: `applyForce` at
+the center, `applyTorque`, and `applyForceAt(force, offsetFromCenter)` for a
+push that should also turn the body, such as a wheel under one corner. It
+reads motion back with `getLinearVelocity`, `getAngularVelocity` and
+`getVelocityAt(offsetFromCenter, target)`, the speed of one point of the body,
+which is what a tire or a damper acts against. Each takes the vector to write
+into, so a fixed step allocates nothing.
+
+### A ray cast
+
+`physics.raycast(from, to, hit)` finds the nearest surface between two points.
+The caller makes the `RayHit` once with `createRayHit()` and passes it in every
+time; on a hit it holds the point, the surface normal, the distance from
+`from` and the `PhysicsBody` struck.
+
+```ts
+private readonly ground = createRayHit();
+
+public fixedUpdate(): void {
+  if (this.physics.raycast(this.axle, this.belowAxle, this.ground)) {
+    const compression = SUSPENSION_REACH - this.ground.distance;
+    // spring and damper forces go on with body.applyForceAt(...)
+  }
+}
+```
+
+Triggers are never struck. A body made with `unseenByRays: true` is not either:
+give that to a vehicle whose rays start inside its own hull, or every wheel
+finds the chassis first. This is how the F16 stands on its gear: three rays, a
+spring and a damper each, and no wheel bodies. It is also how a round that is
+too fast for a physics step is tested against the solid world - cast along the
+distance it covers in the step.
 
 ### A character on foot
 
@@ -249,10 +285,11 @@ mouse looks without a button held. Things to know:
    the last frame's while the body has already stepped. Anything spawned
    relative to the view (a round at a muzzle) must start from the body, not
    from the camera position.
-4. A jump needs to know the walker is standing on something, and there is no
-   ray cast or contact normal to ask. Vertical speed answers it: in free fall
-   it changes by `g * dt` every step, so two steps running within half of that
-   of zero means something is holding the body up.
+4. A jump needs to know the walker is standing on something. The shooter asks
+   vertical speed: in free fall it changes by `g * dt` every step, so two steps
+   running within half of that of zero means something is holding the body up.
+   A short `physics.raycast` straight down answers the same question and also
+   says what the walker stands on.
 5. Latch a one-shot press (`wasPressed`) in `update` and spend it in
    `fixedUpdate`: a frame holds no fixed step, or several.
 
@@ -308,7 +345,8 @@ export default class Lamp extends LowPolyObject {
 `assemble` merges a table into at most three meshes by role: `solid` parts
 are what a collider is measured from, `glow` parts ignore the lights, the rest
 is `trim`. `scatter` draws many copies of one table in a single call, each
-with its own place, turn, height and tint. Colors live in the vertices and
+with its own place, turn, height and tint - and an `orientation`, for a copy
+whose up is not the world's y. Colors live in the vertices and
 every entity shares one material, `this.paint`, so the tables stay the only
 place a model is described. For copies that move every frame, build the
 `InstancedMesh` yourself over `mergeParts(table)` and dispose of it in
@@ -490,6 +528,77 @@ off();
 
 Events are for cross-cutting notifications. Owner → owned stays a direct call.
 
+### A world that is a ball
+
+Gravity is a setting of `PhysicsSystem`, and it comes in two kinds:
+
+```ts
+ctx.physics.setGravity(new THREE.Vector3(0, -9.81, 0));   // a world with a floor
+ctx.physics.setCentralGravity(planetCenter, 9.81);        // a world that is a planet
+```
+
+Under central gravity everything with mass falls toward one point, with the
+same strength at any distance. The ground is then a static
+`createSphereBody` at that point. Either call replaces the other.
+
+Nothing else in the engine assumes which way is up, but three things default
+to the world's y and have to be told:
+
+1. `ChaseRig.up` is the top of the picture. Write the local up into it every
+   frame, or the horizon tilts as the target goes around the planet.
+2. `Placement.orientation` stands a scattered copy up along another axis;
+   `turnDegrees` then turns it about that axis.
+3. A body is still created unrotated. An entity that stands on the side of the
+   planet keeps its root unturned and turns the model inside it.
+
+`FreeFlyRig`, `FirstPersonRig` and `TopDownRig` still take the world's y for up.
+
+The flight game is the worked example: `game/flight/planet.ts` holds the
+radius, the local up, the altitude and the chart its scenery is placed by.
+
+### A sky that is shaded once
+
+A backdrop whose shader is costly and whose picture never changes - an
+atmosphere with a fixed sun - should not be run for every pixel of every
+frame. Put it alone in a `THREE.Scene` and photograph it:
+
+```ts
+this.baked = this.renderer.bakeSurroundings(atmosphere, 512);
+scene.background = this.baked.texture;
+```
+
+`RenderSystem.bakeSurroundings` draws that scene once in six directions into a
+half-float cube map, so a sun stays brighter than white and tone mapping still
+applies. The entity owns the result and disposes of it. Reflections that read
+`scene.background` get the same picture for free.
+
+### A frame rate that holds
+
+Nothing to write: the engine does it. `ResolutionGovernor` watches how long
+frames really take (`Time.frameSeconds`, the uncapped twin of `deltaSeconds`)
+and, when they run slower than 50 a second, has `RenderSystem` draw fewer
+pixels and let the browser stretch the picture - down to half the page's
+pixels along each axis. It comes back up a step at a time once the pace has
+held for a few seconds, and a step that could not be held is not tried again
+for a while. `renderer.resolutionScale` says where it stands.
+
+It works because a scene too heavy for a graphics card is nearly always too
+heavy *per pixel*. Three things a game can do about the cost of a pixel:
+
+- **Multisampling** is decided before the renderer exists, so it is an engine
+  option, stated next to the game in `index.ts`:
+  `{ create: () => new FlightGame(), engine: { render: { antialias: false } } }`.
+  On an integrated card it was the costliest single thing in the flight game's
+  frame; leave it on for a scene that is mostly small objects with hard edges.
+- **Shadows cost every lit pixel**, not only the shadowed ones: once any light
+  casts shadows, three builds a filtered shadow lookup into every lit shader
+  in the scene. A light whose shadows cannot be seen from where the camera is
+  should stop casting them (the flight game's sun does, away from the deck).
+- Switching that changes what the shaders are built around, and the first
+  frame after would stall while they are rebuilt. Build both states while
+  loading: set one, call `renderer.precompile(scene, camera)`, set the other,
+  call it again.
+
 ### A new system
 
 Extend `System`, add it as a field on `Engine`, list it in the `systems` array
@@ -499,8 +608,8 @@ where it belongs.
 
 ### A new game
 
-Implement `Game` (`load` / `update?` / `dispose`) and hand it to `engine.start()`
-in `index.ts`. `load` receives the `EngineContext` — that is the only door into
+Implement `Game` (`load` / `update?` / `dispose`) and add it to the `GAMES` table
+in `index.ts`, with any `EngineOptions` it needs settled before the engine exists. `load` receives the `EngineContext` — that is the only door into
 the engine. Spawn essentials with a failure that aborts, and decoration with a
 failure that only logs.
 

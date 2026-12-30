@@ -6,7 +6,7 @@ import { LEVELS } from "@/game/logistics/model/levels";
 import LocationArrows from "@/game/logistics/ui/LocationArrows";
 import ShiftHud from "@/game/logistics/ui/ShiftHud";
 import ShiftScreens from "@/game/logistics/ui/ShiftScreens";
-import { loadTypeface } from "@/game/logistics/ui/typeface";
+import { loadTypeface } from "@/ui/typeface";
 import Progress from "./Progress";
 import ShiftSession from "./ShiftSession";
 import {
@@ -25,12 +25,7 @@ import { STRINGS } from "./strings";
 
 type Stage = "choosing" | "starting" | "playing" | "paused" | "report";
 
-/**
- * A calm game about order: a logist carts oxygen cylinders round one hospital
- * floor while the world keeps the books. This class only moves between the
- * chooser, a shift, its pause and its report; the shift itself is a
- * ShiftSession.
- */
+/** Only moves between the chooser, a shift, its pause and its report; the shift itself is a ShiftSession. */
 export default class LogisticsGame implements Game {
   private readonly hud = new ShiftHud();
   private readonly arrows = new LocationArrows();
@@ -39,8 +34,7 @@ export default class LogisticsGame implements Game {
 
   private stage: Stage = "choosing";
   private session?: ShiftSession;
-  /** The action of the screen option taken this frame with the arrows or the mouse. */
-  private takenOnScreen?: string;
+  private screenActionTakenThisFrame?: string;
   private isDisposed = false;
 
   public async load(ctx: EngineContext): Promise<void> {
@@ -57,7 +51,7 @@ export default class LogisticsGame implements Game {
   }
 
   public update(deltaSeconds: number, ctx: EngineContext): void {
-    this.takenOnScreen = this.screens.poll(ctx.input);
+    this.screenActionTakenThisFrame = this.screens.poll(ctx.input);
     switch (this.stage) {
       case "choosing":
         return this.updateChooser(ctx);
@@ -193,9 +187,8 @@ export default class LogisticsGame implements Game {
     return next && this.progress.isUnlocked(next.number) ? next : undefined;
   }
 
-  /** By its own key, or by the arrows and Enter or a click on the screen that is up. */
   private isAsked(action: string, ctx: EngineContext): boolean {
-    return this.takenOnScreen === action || ctx.input.wasPressed(action);
+    return this.screenActionTakenThisFrame === action || ctx.input.wasPressed(action);
   }
 
   /** With no context active every action reads as released, which is what stands the logist still. */

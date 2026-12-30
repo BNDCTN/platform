@@ -4,7 +4,6 @@ import type { RackKind } from "./Holder";
 import type { LocationDefinition, LocationId } from "./LevelDefinition";
 import { RULES } from "./rules";
 
-/** A room under one reader: every cylinder on its racks is in its zone. */
 export default class Location {
   public secondsInNorm = 0;
 
@@ -38,17 +37,15 @@ export default class Location {
     return Math.max(0, this.stock - this.definition.norm.max);
   }
 
-  /** The share of the beds that are taken. */
   public get occupancy(): number {
     const { beds, patients } = this.definition;
     return beds === 0 ? 0 : patients / beds;
   }
 
   /**
-   * Each post draws from one cylinder, lowest pressure first, so an opened
-   * cylinder is finished before a full one is started. Which cylinder is in
-   * use follows from the pressures alone; there is no "connected" flag.
-   * Returns the cylinders this step ran empty.
+   * Each post draws from one cylinder, lowest pressure first, so an opened cylinder is finished
+   * before a full one is started; there is no "connected" flag. Returns the cylinders this step
+   * ran empty.
    */
   public consume(deltaSeconds: number): Cylinder[] {
     const inUse = this.cylinders

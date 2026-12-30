@@ -16,9 +16,8 @@ const NECK_RADIUS_METERS = radiusMeters * 0.5;
 const VALVE_RADIUS_METERS = 0.05;
 
 /**
- * A cylinder is four parts in three meshes: the shell and valve never change,
- * the shoulder takes the color of the state, and the sleeve takes it too and
- * is squashed down to the fraction of pressure left.
+ * Three meshes: the shell and valve never change, the shoulder takes the color of the state,
+ * and the sleeve takes it too and is squashed down to the fraction of pressure left.
  */
 export const CYLINDER_SHELL: readonly Part[] = [
   {

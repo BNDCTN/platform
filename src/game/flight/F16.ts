@@ -1,42 +1,55 @@
 import * as THREE from "three";
 import GameObject from "@/core/GameObject";
 import f16ModelUrl from "@/assets/models/unwrapF16_details.fbx";
+import Afterburner from "@/game/flight/airframe/Afterburner";
+import ControlSurfaces from "@/game/flight/airframe/ControlSurfaces";
+import LandingGear from "@/game/flight/airframe/LandingGear";
 import FlightModel from "./FlightModel";
 import JetEngineSound from "./JetEngineSound";
+import PilotControls from "./PilotControls";
 import { F16_MASS, F16_SPAWN, FLIGHT_CONTEXT } from "./constants";
+import { PLANET_CENTER, altitudeOf, chartFrameAt, skywardAt } from "./planet";
+import { EARTH_GRAVITY_MPS2 } from "./units";
 import type PhysicsSystem from "@/core/systems/PhysicsSystem";
 import type AssetSystem from "@/core/systems/AssetSystem";
 import type InputSystem from "@/core/systems/InputSystem";
 import type AudioSystem from "@/core/systems/AudioSystem";
 import type PhysicsBody from "@/core/systems/PhysicsBody";
 
-// x/y measured from the model's rearmost vertices; z = 0 because the model is
-// shifted so the nozzle centerline is the entity origin
-const NOZZLE_LOCAL_POSITION = new THREE.Vector3(-4.39, 0.89, 0);
-const FLAME_LENGTH = 2.8;
-const FLAME_VISIBLE_ABOVE_THROTTLE = 0.02;
-const FLICKER_RADIANS_PER_SECOND = 30;
-const NOZZLE_GLOW_RANGE_METERS = 14;
-/** Spill on the tail surfaces around the nozzle, at full throttle. */
-const NOZZLE_GLOW_INTENSITY = 14;
-
-const NEUTRAL_CONTROLS = { pitch: 0, roll: 0, yaw: 0 };
+/** Raw FBX is 1612 units nose to tail; a real F-16C is 15.06 m. */
+const MODEL_SCALE = 15.06 / 1612.4;
+/**
+ * The FBX origin sits off to one side of the airframe. Measured: this shift
+ * puts the fin, the nozzle and the midpoint between the wing roots on z = 0.
+ */
+const MODEL_CENTERING_Z = -0.985;
 
 // measured off the mesh, not taken from the real aircraft: the entity origin is
 // at the belly rather than on the fuselage axis, so the wing surface at the tip
 // stands 1 m above it, and this model spans slightly less than a real F-16C
 const WINGTIP_HEIGHT_Y = 1.0;
 const WINGTIP_AFT_X = -1.05;
-const WINGTIP_HALF_SPAN = 4.84;
+const WINGTIP_HALF_SPAN = 4.8;
 
-/** The wingtips are where the airframe sheds visible vapor. */
 const TRAIL_ORIGINS: ReadonlyArray<THREE.Vector3> = [
   new THREE.Vector3(WINGTIP_AFT_X, WINGTIP_HEIGHT_Y, WINGTIP_HALF_SPAN),
   new THREE.Vector3(WINGTIP_AFT_X, WINGTIP_HEIGHT_Y, -WINGTIP_HALF_SPAN),
 ];
 
+/** The flaperons droop with the gear lever, as on the real airplane. */
+const FLAP_TRANSIT_SECONDS = 2.5;
+/**
+ * An arresting wire stops a jet from 65 m/s in about 100 m; this is the steady
+ * pull that does it, as an acceleration. Below the release speed the wire
+ * has done its work and drops off the hook.
+ */
+const ARRESTING_DECELERATION_MPS2 = 24;
+const WIRE_RELEASE_SPEED_MPS = 2;
+/** Belly on the deck with the gear up: metal on steel, nothing like a rolling tire. */
+const BELLY_FRICTION = 0.5;
+
 export interface Attitude {
-  /** 0 = North (-Z), 90 = East (+X). */
+  /** By the chart: 0 = its -z, 90 = its +x, the way the carrier's bow points. */
   headingDegrees: number;
   /** Positive = nose up. */
   pitchDegrees: number;
@@ -44,27 +57,26 @@ export interface Attitude {
   rollDegrees: number;
 }
 
-interface Exhaust {
-  flame: THREE.Mesh;
-  halo: THREE.Mesh;
-  core: THREE.Mesh;
-  light: THREE.PointLight;
-  flameMaterial: THREE.MeshBasicMaterial;
-  haloMaterial: THREE.MeshBasicMaterial;
-  coreMaterial: THREE.MeshBasicMaterial;
-}
-
 export default class F16 extends GameObject {
   public readonly flightModel = new FlightModel();
+  public readonly pilot: PilotControls;
+
   private body?: PhysicsBody;
-  private exhaust?: Exhaust;
+  private afterburner?: Afterburner;
+  private surfaces?: ControlSurfaces;
+  private gear?: LandingGear;
   private engineSound?: JetEngineSound;
-  private flickerPhase = 0;
 
   private readonly velocity = new THREE.Vector3();
+  private readonly velocityBeforeStep = new THREE.Vector3();
+  private hardestJoltSinceAsked = 0;
+  private wrecked = false;
+  private onTheWire = false;
+  private readonly wirePull = new THREE.Vector3();
   private readonly forwardDirection = new THREE.Vector3();
   private readonly upDirection = new THREE.Vector3();
   private readonly rightDirection = new THREE.Vector3();
+  private readonly turnFromLevel = new THREE.Quaternion();
   private readonly attitude: Attitude = { headingDegrees: 0, pitchDegrees: 0, rollDegrees: 0 };
   private readonly worldTrailOrigins = TRAIL_ORIGINS.map(() => new THREE.Vector3());
 
@@ -75,41 +87,36 @@ export default class F16 extends GameObject {
     private readonly audio: AudioSystem
   ) {
     super();
+    this.pilot = new PilotControls(input);
   }
 
   public async init(): Promise<void> {
-    const model = await this.assets.instantiateModel(f16ModelUrl);
-    // raw FBX is 1612 units nose to tail; a real F-16C is 15.06 m
-    model.scale.setScalar(15.06 / 1612.4);
-    // align the FUSELAGE axis with the entity origin so the chase camera sits
-    // dead astern; the raw FBX z extent is asymmetric because of the wings
-    model.position.z = -1.03;
-    model.traverse((child) => {
-      const mesh = child as THREE.Mesh;
-      if (mesh.isMesh) {
-        this.enableShadows(mesh);
-        restoreAuthoredPaint(mesh);
-      }
-    });
-    this.object3d.add(model);
+    const airframe = await this.loadAirframe();
+    this.surfaces = new ControlSurfaces(airframe, this.object3d);
     this.object3d.position.copy(F16_SPAWN);
 
     this.body = this.trackBody(
       this.physics,
       this.physics.createConvexHullBody(this.object3d, {
         mass: F16_MASS,
-        // low friction stands in for landing-gear wheels; belly-sliding friction would cancel the thrust
-        friction: 0.15,
+        friction: BELLY_FRICTION,
         linearDamping: 0.01,
         angularDamping: 0.9,
         neverSleep: true,
         // at cruise the jet covers more than a crate's width per physics step
         continuousCollision: { motionThreshold: 3.7, sphereRadius: 1.9 },
+        // the gear's rays start inside this hull
+        unseenByRays: true,
         entity: this,
       })
     );
 
-    this.exhaust = this.buildExhaust();
+    // after the hull: it is measured from every mesh under the root, and with
+    // the gear and the plume in it the airplane would rest on its hull instead
+    this.gear = new LandingGear(this.physics, this.object3d);
+    this.afterburner = new Afterburner(this.object3d);
+    this.flightModel.flapSetting = 1;
+    this.flightModel.gearExtension = 1;
 
     const graph = this.audio.graph;
     if (graph) {
@@ -118,25 +125,120 @@ export default class F16 extends GameObject {
   }
 
   public update(deltaSeconds: number): void {
-    this.updateExhaust(deltaSeconds);
+    const flying = this.input.hasContext(FLIGHT_CONTEXT) && !this.wrecked;
+    if (flying) {
+      this.pilot.update(deltaSeconds);
+      if (this.input.wasPressed("gearToggle")) {
+        this.gear?.toggle();
+      }
+    } else {
+      this.pilot.center();
+    }
+
+    this.surfaces?.update(deltaSeconds, {
+      pitch: this.pilot.pitch,
+      roll: this.pilot.roll,
+      yaw: this.pilot.yaw,
+      flaps: this.flightModel.flapSetting,
+      angleOfAttackDegrees: this.flightModel.angleOfAttackDegrees,
+    });
+    this.gear?.update();
+    this.afterburner?.update(deltaSeconds, this.throttle);
     this.engineSound?.update(this.throttle, this.speed);
+  }
+
+  public fixedUpdate(deltaSeconds: number): void {
+    if (!this.body || !this.gear || this.wrecked) {
+      return;
+    }
+    this.noteJolt(this.body);
+    const flying = this.input.hasContext(FLIGHT_CONTEXT);
+    this.moveFlapsWithGearLever(deltaSeconds);
+    this.flightModel.gearExtension = this.gear.deployment;
+    this.flightModel.weightOnWheels = this.gear.hasWeightOnWheels;
+    this.gear.fixedUpdate(
+      deltaSeconds,
+      this.body,
+      this.pilot.yaw,
+      flying && this.input.isDown("wheelBrakes") ? 1 : 0
+    );
+
+    // nobody at the controls: the stick is centered and the engine holds its
+    // setting rather than spooling down, so the plane keeps flying while you watch it
+    if (this.onTheWire) {
+      // a trap is flown at full power in case the hook skips; here the wire always holds, so the engine is cut
+      this.flightModel.reset();
+    } else if (flying) {
+      this.flightModel.updateThrottle(this.input.axis("throttleUp", "throttleDown"), deltaSeconds);
+    }
+    this.tellTheFlightModelWhereUpIs(this.body);
+    this.flightModel.applyForcesForFixedStep(this.body, this.pilot, deltaSeconds);
+    if (this.onTheWire) {
+      this.pullOnTheWire(this.body);
+    }
   }
 
   public dispose(): void {
     this.engineSound?.dispose();
+    this.afterburner?.dispose();
+    this.gear?.dispose();
+    this.surfaces?.dispose();
     super.dispose();
   }
 
-  /** Back to the spawn point, level, at rest, engine at idle. */
   public respawn(): void {
     if (!this.body) {
       return;
     }
+    this.wrecked = false;
+    this.onTheWire = false;
+    this.object3d.visible = true;
+    this.physics.setBodyEnabled(this.body, true);
     this.physics.resetBody(this.body, F16_SPAWN);
+    this.velocityBeforeStep.set(0, 0, 0);
+    this.hardestJoltSinceAsked = 0;
     this.flightModel.reset();
+    this.flightModel.flapSetting = 1;
+    this.gear?.lockDown();
+    this.pilot.center();
   }
 
-  /** Where the airframe sheds vapor right now. The returned vectors are reused. */
+  /** Gone from the world - no airframe, no forces, no collisions - until `respawn`. */
+  public wreck(): void {
+    if (!this.body || this.wrecked) {
+      return;
+    }
+    this.wrecked = true;
+    this.object3d.visible = false;
+    this.physics.setBodyEnabled(this.body, false);
+    this.flightModel.reset();
+    this.pilot.center();
+  }
+
+  public catchWire(): void {
+    this.onTheWire = true;
+  }
+
+  public get isOnTheWire(): boolean {
+    return this.onTheWire;
+  }
+
+  public get isWrecked(): boolean {
+    return this.wrecked;
+  }
+
+  /**
+   * The largest change of velocity within one physics step since this was last
+   * asked, in meters per second. Flying never changes it by more than a meter
+   * or two per step; hitting something does.
+   */
+  public takeHardestJolt(): number {
+    const jolt = this.hardestJoltSinceAsked;
+    this.hardestJoltSinceAsked = 0;
+    return jolt;
+  }
+
+  /** The returned vectors are reused. */
   public sampleTrailOrigins(): ReadonlyArray<THREE.Vector3> {
     // the renderer refreshes world matrices after this runs, so do it here
     this.object3d.updateWorldMatrix(true, false);
@@ -150,39 +252,40 @@ export default class F16 extends GameObject {
     return this.flightModel.loadFactor;
   }
 
-  public fixedUpdate(deltaSeconds: number): void {
-    if (!this.body) {
-      return;
-    }
-    // nobody at the controls: neutral stick, and the engine holds its setting
-    // rather than spooling down, so the plane keeps flying while you watch it
-    if (!this.input.hasContext(FLIGHT_CONTEXT)) {
-      this.flightModel.applyForcesForFixedStep(this.body, NEUTRAL_CONTROLS);
-      return;
-    }
-    this.flightModel.updateThrottle(this.input.axis("throttleUp", "throttleDown"), deltaSeconds);
-    this.flightModel.applyForcesForFixedStep(this.body, {
-      pitch: this.input.axis("pitchUp", "pitchDown"),
-      roll: this.input.axis("rollRight", "rollLeft"),
-      yaw: this.input.axis("yawRight", "yawLeft"),
-    });
-  }
-
   public get throttle(): number {
     return this.flightModel.throttle;
   }
 
   public get speed(): number {
-    return this.body ? this.body.getLinearVelocity(this.velocity).length() : 0;
+    return this.getVelocity(this.velocity).length();
+  }
+
+  public getVelocity(target: THREE.Vector3): THREE.Vector3 {
+    return this.body && !this.wrecked ? this.body.getLinearVelocity(target) : target.set(0, 0, 0);
   }
 
   public get altitude(): number {
-    return this.object3d.position.y;
+    return altitudeOf(this.object3d.position);
   }
 
-  /** Heading, pitch and roll from one shared set of axis transforms. Reuses one result object. */
+  public get isGearDown(): boolean {
+    return this.gear?.isLeverDown ?? false;
+  }
+
+  /** 1 = down and locked, 0 = stowed, in between while it travels. */
+  public get gearDeployment(): number {
+    return this.gear?.deployment ?? 0;
+  }
+
+  public get hasWeightOnWheels(): boolean {
+    return this.gear?.hasWeightOnWheels ?? false;
+  }
+
+  /** Reuses one result object. */
   public getAttitude(): Attitude {
-    const rotation = this.object3d.quaternion;
+    const rotation = chartFrameAt(this.object3d.position, this.turnFromLevel)
+      .invert()
+      .multiply(this.object3d.quaternion);
     this.forwardDirection.set(1, 0, 0).applyQuaternion(rotation);
     this.rightDirection.set(0, 0, 1).applyQuaternion(rotation);
     this.upDirection.set(0, 1, 0).applyQuaternion(rotation);
@@ -200,65 +303,64 @@ export default class F16 extends GameObject {
     return this.attitude;
   }
 
-  /** Afterburner brightness and length track the throttle, with a subtle flicker. */
-  private updateExhaust(deltaSeconds: number): void {
-    if (!this.exhaust) {
-      return;
+  /** Returns the one mesh the model is made of. */
+  private async loadAirframe(): Promise<THREE.Mesh> {
+    const model = await this.assets.instantiateModel(f16ModelUrl);
+    model.scale.setScalar(MODEL_SCALE);
+    model.position.z = MODEL_CENTERING_Z;
+
+    const meshes: THREE.Mesh[] = [];
+    model.traverse((child) => {
+      const mesh = child as THREE.Mesh;
+      if (mesh.isMesh) {
+        this.enableShadows(mesh);
+        restoreAuthoredPaint(mesh);
+        meshes.push(mesh);
+      }
+    });
+    if (meshes.length !== 1) {
+      throw new Error(
+        `unwrapF16_details.fbx should hold one mesh, found ${meshes.length} - the control surfaces are cut from it`
+      );
     }
-    const { flame, halo, core, light, flameMaterial, haloMaterial, coreMaterial } = this.exhaust;
-    const throttle = this.flightModel.throttle;
-
-    this.flickerPhase += deltaSeconds * FLICKER_RADIANS_PER_SECOND;
-    const flicker =
-      0.85 + 0.15 * Math.sin(this.flickerPhase) * Math.sin(this.flickerPhase * 1.7);
-
-    const running = throttle > FLAME_VISIBLE_ABOVE_THROTTLE;
-    flame.visible = running;
-    halo.visible = running;
-    core.visible = running;
-
-    flameMaterial.opacity = 0.55 * throttle * flicker;
-    haloMaterial.opacity = 0.22 * throttle * flicker;
-    coreMaterial.opacity = 0.8 * throttle * flicker;
-    light.intensity = NOZZLE_GLOW_INTENSITY * throttle * flicker;
-
-    flame.scale.set(0.6 + 0.5 * throttle, 0.35 + 1.05 * throttle, 0.6 + 0.5 * throttle);
-    halo.scale.set(1.1 + 0.7 * throttle, 0.3 + 0.85 * throttle, 1.1 + 0.7 * throttle);
+    this.object3d.add(model);
+    return meshes[0];
   }
 
-  private buildExhaust(): Exhaust {
-    const group = new THREE.Group();
-    group.position.copy(NOZZLE_LOCAL_POSITION);
+  private tellTheFlightModelWhereUpIs(body: PhysicsBody): void {
+    const skyward = skywardAt(this.object3d.position, this.flightModel.skyward);
+    const climbRate = body.getLinearVelocity(this.velocity).dot(skyward);
+    const speedAroundThePlanetSquared = this.velocity.lengthSq() - climbRate * climbRate;
+    const metersFromCenter = this.object3d.position.distanceTo(PLANET_CENTER);
+    this.flightModel.weightShare =
+      1 - speedAroundThePlanetSquared / (EARTH_GRAVITY_MPS2 * metersFromCenter);
+  }
 
-    const fadeTexture = this.trackTexture(createFadeTexture());
-    const flameGeometry = this.trackGeometry(
-      new THREE.ConeGeometry(0.47, FLAME_LENGTH, 16, 1, true)
+  private pullOnTheWire(body: PhysicsBody): void {
+    const speed = body.getLinearVelocity(this.wirePull).length();
+    if (speed < WIRE_RELEASE_SPEED_MPS || !this.gear?.hasWeightOnWheels) {
+      this.onTheWire = false;
+      return;
+    }
+    body.applyForce(this.wirePull.multiplyScalar((-ARRESTING_DECELERATION_MPS2 * F16_MASS) / speed));
+  }
+
+  private noteJolt(body: PhysicsBody): void {
+    body.getLinearVelocity(this.velocity);
+    this.hardestJoltSinceAsked = Math.max(
+      this.hardestJoltSinceAsked,
+      this.velocity.distanceTo(this.velocityBeforeStep)
     );
-    // base at the nozzle, apex trailing along local +Y
-    flameGeometry.translate(0, FLAME_LENGTH / 2, 0);
+    this.velocityBeforeStep.copy(this.velocity);
+  }
 
-    const flameMaterial = this.track(createGlowMaterial(0x8fc3ff, fadeTexture));
-    const haloMaterial = this.track(createGlowMaterial(0x4d8cff, fadeTexture));
-    const coreMaterial = this.track(createGlowMaterial(0xbfe0ff));
-
-    const flame = new THREE.Mesh(flameGeometry, flameMaterial);
-    const halo = new THREE.Mesh(flameGeometry, haloMaterial);
-    // +Y (apex) turns to -X: the flame trails behind the jet
-    flame.rotation.z = Math.PI / 2;
-    halo.rotation.z = Math.PI / 2;
-
-    const core = new THREE.Mesh(
-      this.trackGeometry(new THREE.SphereGeometry(0.37, 12, 12)),
-      coreMaterial
+  private moveFlapsWithGearLever(deltaSeconds: number): void {
+    const step = deltaSeconds / FLAP_TRANSIT_SECONDS;
+    this.flightModel.flapSetting = THREE.MathUtils.clamp(
+      this.flightModel.flapSetting + (this.gear?.isLeverDown ? step : -step),
+      0,
+      1
     );
-
-    const light = new THREE.PointLight(0x7fb2ff, 0, NOZZLE_GLOW_RANGE_METERS);
-    light.position.set(-0.93, 0, 0);
-
-    group.add(flame, halo, core, light);
-    this.object3d.add(group);
-
-    return { flame, halo, core, light, flameMaterial, haloMaterial, coreMaterial };
   }
 }
 
@@ -286,37 +388,4 @@ function restoreAuthoredPaint(mesh: THREE.Mesh): void {
 
 function reinterpretAsLinear(color?: THREE.Color): void {
   color?.setHex(color.getHex(THREE.SRGBColorSpace), THREE.LinearSRGBColorSpace);
-}
-
-function createGlowMaterial(
-  color: number,
-  alphaMap?: THREE.Texture
-): THREE.MeshBasicMaterial {
-  return new THREE.MeshBasicMaterial({
-    color,
-    ...(alphaMap ? { alphaMap } : {}),
-    transparent: true,
-    opacity: 0,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-}
-
-/** Vertical white-to-black gradient; as alphaMap it fades the flame toward its tip. */
-function createFadeTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas");
-  canvas.width = 2;
-  canvas.height = 64;
-
-  const context = canvas.getContext("2d");
-  if (context) {
-    const gradient = context.createLinearGradient(0, canvas.height, 0, 0);
-    gradient.addColorStop(0, "#ffffff");
-    gradient.addColorStop(0.35, "#999999");
-    gradient.addColorStop(1, "#000000");
-    context.fillStyle = gradient;
-    context.fillRect(0, 0, canvas.width, canvas.height);
-  }
-  return new THREE.CanvasTexture(canvas);
 }

@@ -15,12 +15,9 @@ const DEFAULT_LOOK_SENSITIVITY = 0.002;
 const DEFAULT_MAX_LOOK_DEGREES = 89;
 
 /**
- * The eyes of something that walks: looks with the mouse, stays on its anchor.
- *
- * Pinned, not eased. The anchor moves only on fixed steps and a drawn frame
- * holds one, two or none of them, so the view advances unevenly - but easing
- * toward the anchor was measured and did not even that out, it only trailed.
- * Evening it out is render interpolation, which belongs in the physics sync.
+ * Pinned to the anchor, not eased. The anchor moves only on fixed steps, so the
+ * view advances unevenly - but easing was measured and only trailed. Evening it
+ * out is render interpolation, which belongs in the physics sync.
  */
 export default class FirstPersonRig extends CameraRig {
   private yaw = 0;

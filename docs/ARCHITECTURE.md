@@ -76,10 +76,10 @@ Three layers with a strict dependency direction — **game → engine → librar
 src/
 ├─ index.ts                   # picks a Game, hands it to Engine
 ├─ core/                      # ENGINE (game-agnostic, reusable)
-│  ├─ Engine.ts               # composition root; owns systems + world; runs the loop
+│  ├─ Engine.ts               # composition root; takes EngineOptions, owns systems + world, runs the loop
 │  ├─ EngineContext.ts        # the narrow interface a Game is handed
 │  ├─ Game.ts                 # load / update / dispose contract
-│  ├─ Time.ts                 # real delta, elapsed, fixed-step accumulator
+│  ├─ Time.ts                 # clamped delta, the frame's real length, fixed-step accumulator
 │  ├─ EventBus.ts             # typed pub/sub, per-instance
 │  ├─ events.ts               # the engine event map
 │  ├─ GameObject.ts           # abstract entity: lifecycle + resource tracking
@@ -92,11 +92,14 @@ src/
 │  │  └─ LowPolyObject.ts     # GameObject whose looks are part tables: `assemble` one, `scatter` many
 │  └─ systems/
 │     ├─ System.ts            # abstract lifecycle (initialize/update/dispose)
-│     ├─ RenderSystem.ts      # renderer, resize, tone mapping, render(scene, camera)
+│     ├─ RenderSystem.ts      # renderer, resize, tone mapping, render(scene, camera), baking a backdrop to a cube map,
+│     │                       #   precompiling shaders
+│     ├─ ResolutionGovernor.ts # holds the frame rate by drawing fewer pixels when frames run slow
 │     ├─ PhysicsSystem.ts     # Ammo world, body factory, fixed step, transform sync,
-│     │                       #   collision/separation dispatch, triggers, reset, park
-│     ├─ PhysicsBody.ts       # opaque handle; raw Ammo never leaves the system
-│     ├─ shapes.ts            # box / compound / convex-hull builders
+│     │                       #   collision/separation dispatch, triggers, ray casts, reset, park,
+│     │                       #   gravity that is uniform or toward one point
+│     ├─ PhysicsBody.ts       # opaque handle: forces at the center or at a point, velocities read back
+│     ├─ shapes.ts            # box / compound / convex-hull / sphere builders
 │     ├─ InputSystem.ts       # single listener set; keys and mouse buttons resolved through contexts
 │     ├─ AssetSystem.ts       # cached async loaders: FBX, texture, HDR; model instancing
 │     ├─ AudioSystem.ts       # Web Audio root; resumes past the autoplay block
@@ -104,16 +107,27 @@ src/
 │     └─ rigs/                # CameraRig contract + ChaseRig, FreeFlyRig, FirstPersonRig, TopDownRig
 ├─ game/                      # GAMES (engine consumers)
 │  ├─ flight/
-│  │  ├─ FlightGame.ts        # scene composition: environment + player + camera + HUD
-│  │  ├─ F16.ts               # GameObject: model + ONE rigid body + FlightModel
-│  │  ├─ FlightModel.ts       # thrust/lift/drag/control torques (pure logic, testable)
+│  │  ├─ FlightGame.ts        # scene composition: environment + player + mission + camera + HUD; crashes, traps
+│  │  ├─ F16.ts               # GameObject: model + ONE rigid body + FlightModel + the airframe parts below
+│  │  ├─ FlightModel.ts       # thrust/lift/drag/control torques, flaps and gear drag (pure logic, testable)
+│  │  ├─ PilotControls.ts     # the stick: keys walk it to the stops, the mouse moves it by degrees while its button is held
 │  │  ├─ JetEngineSound.ts    # synthesized engine: spool note, roar, hiss, airframe rush
 │  │  ├─ Contrails.ts         # wingtip vapor; one ContrailRibbon per origin
-│  │  ├─ constants.ts         # input contexts, spawn point, gravity, crate wall
-│  │  ├─ deckLayout.ts        # carrier geometry measured off the FBX
+│  │  ├─ constants.ts         # input contexts, spawn point, the overlay camera layer
+│  │  ├─ planet.ts            # the round world: radius, local up, altitude, the chart scenery is placed by, the horizon test
+│  │  ├─ deckLayout.ts        # the carrier's shape in meters: deck outline, runway, wires, island footprint
 │  │  ├─ units.ts             # SI helpers
-│  │  ├─ environment/         # Carrier, WaterSurface, Sky, Lights, WindTurbine, Crate
-│  │  └─ ui/FlightHud.ts      # game-specific HUD
+│  │  ├─ airframe/            # ControlSurfaces (cut from the one-mesh model by meshSurgery and hinged),
+│  │  │                       #   LandingGear (three suspension rays, steering, brakes, retraction), Afterburner
+│  │  ├─ combat/              # Mission (waves, score, clock), Target + targetKinds, Cannon with its fire control (+ CannonSound),
+│  │  │                       #   Explosions (instanced chunks), TargetMarkers (brackets drawn in the scene)
+│  │  ├─ environment/         # Carrier (lofted hull + part tables, no model file; carrier/ holds both),
+│  │  │                       #   deckTexture, WaterSurface (a sphere of sea; three's Water rewritten for it),
+│  │  │                       #   Sky (a dome shaded per vertex, the turning day, the stars),
+│  │  │                       #   Lights (sun by day, moon by night; shadows follow the airplane, off away from the deck),
+│  │  │                       #   LocalDaylight (materials lit for their own place on the planet),
+│  │  │                       #   Clouds, Islets and City (ground as a height, no body), Escort, WindTurbine, Crate
+│  │  └─ ui/                  # FlightHud (tapes, horizon, compass), CombatHud (mission, lamps, stick, hints, pointer)
 │  ├─ shooter/                # second consumer: arena, pooled rounds, damageable targets
 │  │  ├─ ShooterGame.ts      # arena + targets + projectile pool + scoring
 │  │  ├─ Arena.ts            # meadow, palisade and light over one compound body
@@ -168,8 +182,8 @@ src/
 │     └─ ui/                 # ShiftHud (tally, clock, score, key hint), LocationArrows (edge badges for places
 │                            #   out of the picture), ShiftScreens (keys, arrows or a click); drawn for the game
 │                            #   from flat faces: icons, facets, cylinderShape (one cylinder for pictures, tally and
-│                            #   readout), pictures and star, backdrop, typeface
-└─ ui/                        # reusable presentation only: DomHost, VerticalTape
+│                            #   readout), pictures and star, backdrop
+└─ ui/                        # reusable presentation only: DomHost, VerticalTape, typeface (the display font two games share)
 ```
 
 ### Key design decisions
@@ -179,7 +193,8 @@ src/
 - **Two-rate loop.** `Engine` computes real `dt`, clamps it at 100 ms, accumulates into fixed 1/60 steps for `physicsSystem` + `fixedUpdate`, then runs variable-rate `update(dt)` and renders. Deterministic physics, refresh-rate independent.
 - **Typed events.** `EventBus` over an event map (`{ collision: CollisionEvent; separation: CollisionEvent }`) — per-instance, no global emitter, correct `off()`.
 - **Contact events** are first-class: `PhysicsSystem` walks contact manifolds each fixed step and emits `collision` when a pair starts touching and `separation` when it stops, carrying the two bodies and their `entity` back-references. Collisions are delivered only after the walk, because a handler that parks or removes a body makes Bullet reorder the manifold list being walked. This is the hook the shooter needs (projectile hits) and the one a trigger volume reports through.
-- **One body per entity.** The F16 gets a single convex hull (a coarse shape beats per-mesh triangle shapes for gameplay; the carrier uses a compound of boxes). Flight = forces/torques on that body: thrust along forward, lift proportional to forward airspeed squared **and** to the sine of the angle of attack, parasitic plus induced drag, torques from control input scaled by dynamic pressure. Load factor is therefore a consequence of how the aircraft is flown, not of a key being held.
+- **One body per entity.** The F16 gets a single convex hull (a coarse shape beats per-mesh triangle shapes for gameplay; the carrier uses a compound of boxes). Flight = forces/torques on that body: thrust along forward, lift proportional to forward airspeed squared **and** to the sine of the angle of attack, parasitic drag (the induced drag is the lift's own backward tilt at an angle of attack), roll and yaw torques scaled by dynamic pressure, and a pitch stick that asks a flight computer for an angle of attack instead of moving the tail. Load factor is therefore a consequence of how the aircraft is flown, not of a key being held.
+- **Up is not a constant.** Gravity is a `PhysicsSystem` setting: uniform for a world with a floor, or toward one point (`setCentralGravity`) for the flight game's planet, 12 km in radius with a static sphere for the sea. This ammo build cannot give a body its own gravity, so central gravity is a force applied to every awake body each fixed step. The engine keeps no notion of up beyond that; the game states it (`game/flight/planet.ts`) and hands it to whatever defaults to the world's y - `ChaseRig.up`, `Placement.orientation`. What is spread over the planet is placed by a chart measured along the sea from the carrier, lit for its own time of day (`LocalDaylight`) and culled by the horizon, which a view frustum knows nothing of.
 - **Ammo hygiene.** Reusable scratch `btVector3`/`btTransform` in PhysicsSystem; every `create*` documents ownership; `dispose()` actually destroys bodies/shapes; the used subset of the Ammo API is typed by hand in `typings/ammo.d.ts`, so no `any` leaks out.
 - **Input as actions, grouped into contexts.** `InputSystem` tracks raw state and exposes named actions (`pitchUp`, `throttle`, `fire`); bindings live in named contexts and only the active ones answer, so flying and spectating can claim the same WASD keys without a flag arbitrating between them. Rigs and entities poll actions, they don't add listeners. Mouse look is drag-to-look by default; a first-person game opts into pointer capture (`capturePointer`), which frees the buttons to be bound like keys. A menu drawn over the view is handed to `addClickablePanel`, so a click on it arrives as the same polled action and the menu still owns no listener.
 - **Triggers and lifetimes.** A body may be declared a trigger: overlaps are reported through `collision`/`separation`, nothing is pushed. `World` can expire an entity after a set time, and `EntityPool` redirects that expiry into itself so projectiles are recycled rather than rebuilt.

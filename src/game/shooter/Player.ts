@@ -10,11 +10,10 @@ const UP = THREE.Object3D.DEFAULT_UP;
 const EYE_OFFSET = new THREE.Vector3(0, PLAYER.eyeHeightMeters - PLAYER.heightMeters / 2, 0);
 
 const GRAVITY_MPS2 = -SHOOTER_GRAVITY_Y;
-/** The speed that gravity alone uses up at the jump height; fixed steps land about 4 cm short of it. */
+/** Fixed steps land about 4 cm short of the jump height. */
 const JUMP_SPEED_MPS = Math.sqrt(2 * GRAVITY_MPS2 * PLAYER.jumpHeightMeters);
 const STEPS_AT_REST_TO_BE_STANDING = 2;
 
-/** A body with no looks of its own: in first person all you ever see of it is the blaster. */
 export default class Player extends GameObject {
   private body?: PhysicsBody;
   private jumpRequested = false;
@@ -34,7 +33,6 @@ export default class Player extends GameObject {
 
   public static readonly eyeOffset: Readonly<THREE.Vector3> = EYE_OFFSET;
 
-  /** `view` is what the player looks through: forward on the keys is wherever it faces. */
   constructor(
     private readonly physics: PhysicsSystem,
     private readonly input: InputSystem,
@@ -100,7 +98,6 @@ export default class Player extends GameObject {
       .clampLength(0, PLAYER.accelerationMps2 * deltaSeconds);
     this.groundVelocity.add(this.velocityChange);
 
-    // the vertical part is left to gravity and the floor
     this.velocity.set(this.groundVelocity.x, this.velocity.y, this.groundVelocity.z);
     this.body.setLinearVelocity(this.velocity);
   }
@@ -128,7 +125,6 @@ export default class Player extends GameObject {
     return target.copy(this.object3d.position).add(EYE_OFFSET);
   }
 
-  /** Where the keys say to go, along the ground, at running speed. */
   private aimWishVelocity(): void {
     this.view.getWorldDirection(this.forward).setY(0).normalize();
     this.right.crossVectors(this.forward, UP);

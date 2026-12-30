@@ -41,7 +41,6 @@ const PIECES: readonly CoverPiece[] = [
   { parts: CRATE, x: -2.7, z: -36.3, turnDegrees: -15 },
 ];
 
-/** Everything in the arena solid enough to stop a round, as one static body. */
 export default class Cover extends LowPolyObject {
   constructor(private readonly physics: PhysicsSystem) {
     super();

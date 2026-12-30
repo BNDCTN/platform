@@ -1,7 +1,6 @@
 import { Part, Triple, box, prism } from "@/core/lowpoly/lowPoly";
 import { SLOT_PITCH_METERS } from "@/game/logistics/constants";
 
-/** Exported for the truck's picture in the menus, which is painted the same. */
 export const TRUCK_PAINT = {
   cab: 0x3f7fb5,
   cabBand: 0x2f6696,
@@ -46,9 +45,8 @@ const wheel = (x: number, z: number): Part => ({
 });
 
 /**
- * The supplier's truck, drawn where it stands: cab to the west, tailgate to
- * the east against the ramp. The origin is on the ground under the middle of
- * the bed.
+ * Drawn where it stands: cab to the west, tailgate to the east against the ramp. The origin is
+ * on the ground under the middle of the bed.
  */
 export const SUPPLIER_TRUCK: readonly Part[] = [
   { shape: box(6.6, 0.2, 1.2), at: [-1.1, 0.3, 0], color: CHASSIS },

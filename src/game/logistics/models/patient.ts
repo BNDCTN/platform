@@ -2,10 +2,8 @@ import { Part, ball, box } from "@/core/lowpoly/lowPoly";
 import { BLANKET, LINEN } from "./furniture";
 
 /**
- * Someone resting in a bed, in the bed's own frame: head toward -z on the
- * pillow, the mattress top at 0.52 m. Drawn over a made bed, so the blanket
- * here is the bed's blanket lifted over a body. Asleep and nothing more: no
- * mask, no tubes, nothing that could show a shortage on a person.
+ * In the bed's own frame: head toward -z on the pillow, the mattress top at 0.52 m. Asleep and
+ * nothing more: no mask, no tubes, nothing that could show a shortage on a person.
  */
 interface PatientLook {
   skin: number;

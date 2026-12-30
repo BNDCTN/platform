@@ -10,7 +10,6 @@ const IDLE_COLOR = new THREE.Color(0x4a6772);
 const READ_COLOR = new THREE.Color(0xa6f4ff);
 const CALL_COLOR = new THREE.Color(0xff8a3c);
 const READ_FLASH_SECONDS = 0.45;
-/** A call's lamp breathes about once a second: noticed, not alarming. */
 const CALL_PULSES_PER_SECOND = 1.1;
 
 interface Lamp {
@@ -19,11 +18,6 @@ interface Lamp {
   isCalling: boolean;
 }
 
-/**
- * One lamp on the wall beside each location's door. It flashes when the
- * location's reader sees a cylinder arrive or leave, and pulses for as long as
- * a call is open there.
- */
 export default class ReaderLamps extends GameObject {
   private readonly lamps = new Map<LocationId, Lamp>();
   private pulseSeconds = 0;
@@ -79,7 +73,6 @@ export default class ReaderLamps extends GameObject {
   }
 }
 
-/** On top of the wall, at the edge of the doorway. */
 function placeBesideDoor(position: THREE.Vector3, door: Door): void {
   const { x, z } = lampPointBeside(door);
   position.set(x, LAMP_TOP_METERS - LAMP.heightMeters / 2, z);

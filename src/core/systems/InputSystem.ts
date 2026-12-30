@@ -15,12 +15,7 @@ export const MouseButtons = {
 const MOUSE_CODES: ReadonlyArray<string> = Object.values(MouseButtons);
 const LEFT_BUTTON = 0;
 
-/**
- * Actions live in named contexts, and only the active ones answer. Two modes
- * can then claim the same physical keys without a flag somewhere deciding who
- * really meant it - an unbound action simply reads as released.
- */
-
+/** Actions live in named contexts and only the active ones answer; an unbound action reads as released. */
 export default class InputSystem extends System {
   private readonly pressedCodes = new Set<string>();
   private readonly newlyPressedCodes = new Set<string>();
@@ -83,10 +78,9 @@ export default class InputSystem extends System {
   }
 
   /**
-   * Off, the mouse looks only while the left button is held - right for a view
-   * you glance around now and then. On, a click on the pointer surface takes the
-   * cursor and the mouse looks freely until Escape gives it back - right for a
-   * first-person game, where the buttons are needed for something else.
+   * Off, the mouse looks only while the left button is held. On, a click on the
+   * pointer surface takes the cursor and the mouse looks freely until Escape
+   * gives it back.
    */
   public capturePointer(enabled: boolean): void {
     this.capturesPointer = enabled;
@@ -118,7 +112,7 @@ export default class InputSystem extends System {
     return this.isAnyCodeIn(this.pressedCodes, action);
   }
 
-  /** True only on the frame the action went down - for one-shot commands. */
+  /** True only on the frame the action went down. */
   public wasPressed(action: string): boolean {
     return this.isAnyCodeIn(this.newlyPressedCodes, action);
   }

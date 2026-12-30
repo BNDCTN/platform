@@ -3,11 +3,7 @@ import type { Random } from "@/core/seededRandom";
 
 const VERTICES_PER_TRIANGLE = 3;
 
-/**
- * A level square whose triangles each take their own shade between the two
- * given, so flat ground still reads as faceted. Level on purpose: the collider
- * under it is a plain box.
- */
+/** Level on purpose: the collider under it is a plain box. */
 export function facetedGround(
   halfExtentMeters: number,
   facetMeters: number,

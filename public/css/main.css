@@ -82,7 +82,6 @@ canvas {
     height: 46px;
     overflow: hidden;
     background: rgba(0, 0, 0, 0.35);
-    border-radius: 4px;
     pointer-events: none;
 }
 
@@ -110,7 +109,7 @@ canvas {
     position: absolute;
     bottom: 24px;
     transform: translateX(-50%);
-    font: bold 15px "Consolas", "Courier New", monospace;
+    font: bold 15px "Shift Display", "Consolas", monospace;
     color: #78A200;
 }
 
@@ -222,7 +221,6 @@ canvas {
     width: 70px;
     overflow: hidden;
     background: rgba(0, 0, 0, 0.35);
-    border-radius: 4px;
 }
 
 .vtape-tape {
@@ -250,7 +248,7 @@ canvas {
     right: 24px;
     transform: translateY(-50%);
     margin-top: 1px;
-    font: 12px "Consolas", "Courier New", monospace;
+    font: 12px "Shift Display", "Consolas", monospace;
     color: #78A200;
 }
 
@@ -280,7 +278,7 @@ canvas {
     left: 4px;
     transform: translateY(-50%);
     padding: 1px 5px;
-    font: bold 13px "Consolas", "Courier New", monospace;
+    font: bold 13px "Shift Display", "Consolas", monospace;
     color: #ffffff;
     background: rgba(0, 0, 0, 0.65);
     border: 1px solid #78A200;
@@ -297,17 +295,17 @@ canvas {
     top: 4px;
     left: 50%;
     transform: translateX(-50%);
-    font: bold 12px "Consolas", "Courier New", monospace;
+    font: bold 12px "Shift Display", "Consolas", monospace;
     color: #78A200;
     text-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
 }
 
 .hud-info {
     padding: 3px 10px;
-    font: 13px/1.4 "Consolas", "Courier New", monospace;
-    color: #78A200;
+    font: 600 13px/1.4 "Shift Display", "Consolas", monospace;
+    letter-spacing: 0.06em;
+    color: #a6e22e;
     background: rgba(0, 0, 0, 0.35);
-    border-radius: 3px;
     white-space: pre;
     pointer-events: none;
 }
@@ -317,10 +315,167 @@ canvas {
     top: 30%;
     left: 50%;
     transform: translateX(-50%);
-    font: bold 28px/1 "Consolas", "Courier New", monospace;
-    color: #ff5544;
-    text-shadow: 0 0 8px rgba(0, 0, 0, 0.6);
+    font: 800 34px/1 "Shift Display", "Consolas", monospace;
+    letter-spacing: 0.12em;
+    white-space: pre;
+    color: #ffb000;
+    text-shadow: 0 0 10px rgba(0, 0, 0, 0.75), 0 2px 0 rgba(0, 0, 0, 0.5);
     pointer-events: none;
+}
+
+/* flight: mission panel, top left under the frame-rate meter */
+.mission-panel {
+    position: absolute;
+    top: 62px;
+    left: 20px;
+    padding: 7px 18px 8px 12px;
+    font: 600 14px/1.35 "Shift Display", "Consolas", monospace;
+    letter-spacing: 0.07em;
+    color: #a6e22e;
+    background: rgba(0, 0, 0, 0.38);
+    border-left: 3px solid #a6e22e;
+    /* a cut corner: a panel of an instrument, not a card of a web page */
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
+    text-shadow: 0 0 6px rgba(0, 0, 0, 0.7);
+    pointer-events: none;
+}
+
+.mission-wave {
+    font-size: 12px;
+    opacity: 0.85;
+}
+
+.mission-objective {
+    font-size: 21px;
+    font-weight: 700;
+    color: #ffffff;
+}
+
+.mission-tally {
+    white-space: pre;
+    font-variant-numeric: tabular-nums;
+}
+
+/* flight: systems lamps and stick position, right of the instrument cluster */
+.systems-panel {
+    position: absolute;
+    left: 392px;
+    bottom: 20px;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    font: 600 12px/1.5 "Shift Display", "Consolas", monospace;
+    letter-spacing: 0.08em;
+    pointer-events: none;
+}
+
+.lamp {
+    min-width: 76px;
+    margin-top: 4px;
+    padding: 0 8px;
+    color: rgba(166, 226, 46, 0.5);
+    background: rgba(0, 0, 0, 0.38);
+    border: 1px solid rgba(120, 162, 0, 0.6);
+    font-variant-numeric: tabular-nums;
+}
+
+.lamp.on {
+    color: #0c1404;
+    background: #a6e22e;
+    border-color: #a6e22e;
+}
+
+.lamp.moving {
+    color: #1a1200;
+    background: #ffb000;
+    border-color: #ffb000;
+}
+
+.lamp.locked {
+    color: #ffffff;
+    background: #ff3b30;
+    border-color: #ff3b30;
+}
+
+.lamp.empty {
+    color: #ffffff;
+    background: #c0392b;
+    border-color: #c0392b;
+}
+
+.stick-box {
+    position: relative;
+    border: 1px solid rgba(120, 162, 0, 0.6);
+    background:
+        linear-gradient(rgba(120, 162, 0, 0.45), rgba(120, 162, 0, 0.45)) center / 100% 1px no-repeat,
+        linear-gradient(rgba(120, 162, 0, 0.45), rgba(120, 162, 0, 0.45)) center / 1px 100% no-repeat,
+        rgba(0, 0, 0, 0.38);
+}
+
+.stick-box.gripped {
+    border-color: #ffffff;
+}
+
+.stick-dot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    margin: -5px 0 0 -5px;
+    background: #a6e22e;
+    will-change: transform;
+}
+
+.stick-box.gripped .stick-dot {
+    background: #ffffff;
+}
+
+/* flight: key hints, shown while the airplane is on the deck */
+.key-hints {
+    position: absolute;
+    right: 20px;
+    bottom: 20px;
+    padding: 8px 12px 8px 14px;
+    font: 600 12px/1.6 "Shift Display", "Consolas", monospace;
+    letter-spacing: 0.08em;
+    color: #e4efc8;
+    background: rgba(0, 0, 0, 0.38);
+    border-right: 3px solid #a6e22e;
+    clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
+    transition: opacity 0.6s;
+    pointer-events: none;
+}
+
+.key-hints.hidden {
+    opacity: 0;
+}
+
+.key-cap {
+    display: inline-block;
+    min-width: 104px;
+    color: #a6e22e;
+}
+
+/* flight: pointer to the nearest target when it is out of the picture */
+.target-cue {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font: 700 13px/1 "Shift Display", "Consolas", monospace;
+    letter-spacing: 0.08em;
+    color: #ff6a3d;
+    text-shadow: 0 0 5px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+}
+
+.target-cue-arrow {
+    width: 0;
+    height: 0;
+    margin: 0 auto 6px;
+    border-left: 20px solid #ff6a3d;
+    border-top: 9px solid transparent;
+    border-bottom: 9px solid transparent;
+    filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.7));
 }
 
 .shooter-readout {

@@ -14,7 +14,6 @@ export interface VerticalTapeOptions {
 
 const DEFAULT_WINDOW_HEIGHT_PX = 280;
 
-/** Scrolling vertical instrument tape (altitude, speed) with a fixed center readout. */
 export default class VerticalTape {
   private readonly root: HTMLElement;
   private readonly tape: HTMLElement;

@@ -43,9 +43,8 @@ export const ROUND_TREE: readonly Part[] = [
 ];
 
 /**
- * Its center sits below its own radius, so the stone looks bedded in, not
- * placed. Only the big stone is solid: a box round all three would stop rounds
- * in the empty air above the small ones.
+ * Only the big stone is solid: a box round all three would stop rounds in the
+ * empty air above the small ones.
  */
 export const BOULDER: readonly Part[] = [
   { shape: boulder(1.0), at: [0, 0.62, 0], color: STONE, stretch: [1.25, 0.8, 1], role: "solid" },
@@ -70,7 +69,6 @@ export const CRATE: readonly Part[] = [
   { shape: box(0.1, 1.15, 0.04), at: [0, 0.5, -0.51], color: CRATE_FRAME, tiltDegrees: [0, 0, 45] },
 ];
 
-/** A sharpened stake: the walls are a row of these. */
 export const PALISADE_LOG: readonly Part[] = [
   { shape: prism(6, 0.52, 6.3), at: [0, 3.15, 0], color: LOG_WOOD },
   { shape: cone(6, 0.52, 0.9), at: [0, 6.75, 0], color: LOG_CUT_END },

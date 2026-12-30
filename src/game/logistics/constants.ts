@@ -15,7 +15,6 @@ export const CAMERA = {
   farMeters: 200,
 };
 
-/** The yard round the building, and what is behind the shift chooser before any floor exists. */
 export const OUTDOORS_COLOR = 0xb9c5cc;
 
 /** Pale on purpose: the saturated green, amber and red belong to the cylinders and the stock tiles. */
@@ -52,22 +51,18 @@ export const CYLINDER = {
   valveHeightMeters: 0.12,
 };
 
-/** Center to center between neighboring slots of a rack or the truck bed. */
 export const SLOT_PITCH_METERS = 0.5;
 export const RACK_BASE_HEIGHT_METERS = 0.12;
 
 export const LOGIST = {
-  /**
-   * One square collider for the logist and the cart together. Its rotation is
-   * locked, so it has to fit them whichever way they face.
-   */
+  /** One square collider for logist and cart: its rotation is locked, so it must fit them facing any way. */
   colliderWidthMeters: 1.4,
   colliderHeightMeters: 1.7,
   /** An adult and a loaded steel cart. */
   massKg: 120,
   /** Brisk, so letting go of the keys stops the cart within a step or two. */
   accelerationMps2: 20,
-  /** Slower than this counts as standing, which handling a cylinder requires. */
+  /** Handling a cylinder requires standing. */
   standingBelowMps: 0.15,
   start: { x: 13.25, z: 9 },
 };
@@ -89,7 +84,6 @@ export const Actions = {
   chooseShift: ["chooseShift1", "chooseShift2", "chooseShift3"],
 } as const;
 
-/** Moving round whichever screen is up, and taking the option the highlight or the cursor is on. */
 export const MenuActions = {
   previous: "menuPrevious",
   next: "menuNext",

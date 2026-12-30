@@ -10,7 +10,6 @@ const THICKNESS_METERS = 0.02;
 const OPACITY = { dimmest: 0.55, brightest: 0.95 };
 const PULSES_PER_SECOND = 0.8;
 
-/** A glowing pad under whichever rack the keys would act on right now. */
 export default class ReachMarker extends GameObject {
   private readonly material = this.track(
     new THREE.MeshBasicMaterial({ color: GLOW_COLOR, transparent: true, depthWrite: false })

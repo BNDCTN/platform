@@ -3,10 +3,6 @@ import type { IconName } from "@/game/logistics/ui/icons";
 
 export type NoticeKind = OrderKind | "truckComing" | "truckWaiting";
 
-/**
- * One thing a place wants, as the sign by its door and its badge on the edge
- * of the screen both show it.
- */
 export interface Notice {
   kind: NoticeKind;
   /** Cylinders wanted, or calls open. */

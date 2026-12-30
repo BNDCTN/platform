@@ -1,4 +1,4 @@
-import Engine from "@/core/Engine";
+import Engine, { EngineOptions } from "@/core/Engine";
 import DomHost from "@/ui/DomHost";
 import FlightGame from "@/game/flight/FlightGame";
 import ShooterGame from "@/game/shooter/ShooterGame";
@@ -12,7 +12,22 @@ declare global {
   }
 }
 
-const engine = new Engine();
+interface GameEntry {
+  create: () => Game;
+  engine?: EngineOptions;
+}
+
+const GAMES: Record<string, GameEntry> = {
+  // sea and sky fill every pixel of the view: multisampling all of it costs more than the scene itself
+  flight: { create: () => new FlightGame(), engine: { render: { antialias: false } } },
+  shooter: { create: () => new ShooterGame() },
+  logistics: { create: () => new LogisticsGame() },
+};
+
+const requested = new URLSearchParams(window.location.search).get("game") ?? "flight";
+const chosen = GAMES[requested] ?? GAMES.flight;
+
+const engine = new Engine(chosen.engine);
 const host = new DomHost({
   onResize: (width, height) => engine.resize(width, height),
 });
@@ -25,16 +40,6 @@ engine.onFrameEnd = () => host.stats.end();
 
 window.engine = engine;
 
-/** Three consumers of the same engine; `?game=shooter` or `?game=logistics` picks another. */
-const GAMES: Record<string, () => Game> = {
-  flight: () => new FlightGame(),
-  shooter: () => new ShooterGame(),
-  logistics: () => new LogisticsGame(),
-};
-
-const requested = new URLSearchParams(window.location.search).get("game") ?? "flight";
-const createGame = GAMES[requested] ?? GAMES.flight;
-
-engine.start(createGame()).catch((error) => {
+engine.start(chosen.create()).catch((error) => {
   console.error("Failed to start the game", error);
 });

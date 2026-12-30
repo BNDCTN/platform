@@ -18,7 +18,6 @@ export interface LocationDefinition {
   kind: LocationKind;
   /** How many cylinders the location draws from at once; stores draw from none. */
   consumptionPosts: number;
-  /** A store has no beds. */
   beds: number;
   /** How many of the beds are taken this shift: what the posts draw is in proportion. */
   patients: number;

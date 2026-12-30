@@ -22,10 +22,6 @@ const DEFAULT_FOLLOW_LAG_SECONDS = 0.2;
 /**
  * Looks down on a target from the south at a fixed tilt and never turns, so
  * north (-z) stays at the top of the screen and east (+x) on its right.
- *
- * Eased, unlike the first-person rig: the target is watched from far enough
- * away that trailing it reads as weight, and the easing also evens out a body
- * that only moves on fixed steps.
  */
 export default class TopDownRig extends CameraRig {
   public isShowingOverview = false;

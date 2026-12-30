@@ -27,7 +27,6 @@ const wheel = (centerX: number): Facet[] => [
   flat(hexagon(centerX, 38.5, 2.2), TRUCK_PAINT.bed),
 ];
 
-/** The three states a cylinder goes through, which is the whole game in one picture. */
 const THREE_STATES: readonly Facet[] = [
   ...cylinderFacets({ left: 3, top: 9, width: 12.5, height: 34 }, STATE_COLORS.empty, 0.06),
   ...cylinderFacets({ left: 32.5, top: 9, width: 12.5, height: 34 }, STATE_COLORS.inUse, 0.55),
@@ -40,7 +39,6 @@ const ONE_CYLINDER: readonly Facet[] = cylinderFacets(
   0.72
 );
 
-/** The supplier's truck from the side, cab to the west as it stands at the ramp. */
 const TRUCK: readonly Facet[] = [
   flat(box(19.5, 21, 21, 29.5), TRUCK_PAINT.chassis),
   ...cylinderFacets({ left: 22.4, top: 9.5, width: 6.6, height: 20 }, STATE_COLORS.full, 1),
@@ -195,7 +193,6 @@ const PICTURES = {
 
 export type PictureName = keyof typeof PICTURES;
 
-/** A picture in flat faces, shaded the way the game's models are. */
 export function picture(name: PictureName): SVGSVGElement {
   return drawing(
     PICTURE_BOX_PIXELS,
@@ -212,7 +209,7 @@ const starCorner = (radius: number, step: number): Point => {
   return [STAR.center + radius * Math.cos(angle), STAR.centerDown + radius * Math.sin(angle)];
 };
 
-/** A plain five-pointed star in one color, which is the stylesheet's, so earning it is a matter of one class. */
+/** Colored by the stylesheet, so earning it is a matter of one class. */
 export function star(isEarned = false): SVGSVGElement {
   const corners = Array.from({ length: STAR.points * 2 }, (_unused, step) =>
     starCorner(step % 2 === 0 ? STAR.tipRadius : STAR.notchRadius, step)

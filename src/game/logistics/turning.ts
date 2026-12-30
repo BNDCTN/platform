@@ -1,6 +1,5 @@
 import * as THREE from "three";
 
-/** A heading moved toward another the short way round, by no more than one step. */
 export function turnedToward(
   headingRadians: number,
   wantedRadians: number,

@@ -11,10 +11,7 @@ import { centerOf } from "./layout";
 /** Tall enough to stop the cart, which is all a piece of furniture has to do. */
 const COLLIDER_HEIGHT_METERS = 1;
 
-/**
- * Brightness each copy is multiplied by, so a row of the same thing is not a
- * row of clones. Left out: things whose color means something, or is white.
- */
+/** Brightness each copy is multiplied by. Left out: things whose color means something, or is white. */
 const SHADE_RANGES: Partial<Record<PropId, readonly [number, number]>> = {
   plant: [0.8, 1.12],
   pallet: [0.86, 1.05],
@@ -34,16 +31,11 @@ const CASTS_NO_SHADOW: ReadonlySet<PropId> = new Set<PropId>([
   "plankPile",
 ]);
 
-/** Screens breathe a little, slowly enough to be felt rather than watched. */
 const SCREEN_PULSES_PER_SECOND = 0.7;
 const SCREEN_DIMMEST = 0.8;
 
 const LAYOUT_SEED = 41;
 
-/**
- * Everything that furnishes the rooms: one instanced mesh per kind of piece,
- * and one static body that keeps the cart out of all of them.
- */
 export default class Furnishings extends InstancedScenery {
   private screenSeconds = 0;
 

@@ -31,7 +31,6 @@ const SHADOW_NORMAL_BIAS_METERS = 0.06;
 
 const MEADOW_SHADES: readonly [number, number] = [0x6dbb4a, 0x8fd45c];
 const PLAIN_SHADES: readonly [number, number] = [0x62ad45, 0x7cc452];
-/** Fine facets where the player walks, coarse ones out to where the haze swallows them. */
 const MEADOW_HALF_EXTENT_METERS = 100;
 const MEADOW_FACET_METERS = 3;
 const PLAIN_HALF_EXTENT_METERS = 600;
@@ -46,7 +45,6 @@ const CORNER_POST_SCALE = 1.35;
 
 const LAYOUT_SEED = 7;
 
-/** Ground, palisade and light: everything the arena is, minus what you shoot at. */
 export default class Arena extends LowPolyObject {
   constructor(
     private readonly physics: PhysicsSystem,
@@ -64,7 +62,6 @@ export default class Arena extends LowPolyObject {
     this.object3d.add(...shell, ...this.buildGround(random), this.buildPalisade(random));
     this.lightIt();
 
-    // one compound body for the whole shell, rather than five static bodies
     this.trackBody(
       this.physics,
       this.physics.createCompoundBoxBody(this.object3d, shell, {
@@ -104,10 +101,6 @@ export default class Arena extends LowPolyObject {
     );
   }
 
-  /**
-   * Never drawn: the physics shell stays five plain boxes however the ground
-   * and the palisade on top of it are dressed.
-   */
   private colliderBlock(size: THREE.Vector3, center: THREE.Vector3): THREE.Mesh {
     const block = new THREE.Mesh(
       this.trackGeometry(new THREE.BoxGeometry(size.x, size.y, size.z)),
@@ -149,7 +142,6 @@ export default class Arena extends LowPolyObject {
     return ground;
   }
 
-  /** A stake over every meter of the wall colliders, each a little different. */
   private buildPalisade(random: Random): THREE.InstancedMesh {
     const { halfExtentMeters } = ARENA;
     const stakesPerSide = Math.round((halfExtentMeters * 2) / LOG_SPACING_METERS);

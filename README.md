@@ -16,9 +16,19 @@ npm run lint          # eslint src
 | Input | Action |
 | --- | --- |
 | W / S | throttle up / down |
-| Arrow Down / Up | pitch: pull up / push down (stick convention) |
+| Arrow Down / Up | pitch: pull up / push down (stick convention). Full stick is the hardest turn the flight computer allows: 9 g, or all the wing has below 190 m/s |
+| Hold Left Shift and pull | the flight computer's limits come off: the nose goes far past the stall, the airplane flies belly-first and brakes hard. A liberty - the real one cannot be talked out of them |
 | Arrow Left / Right | roll |
-| A / D | yaw |
+| Hold the left mouse button | the mouse becomes the stick; release and it springs back |
+| A / D | yaw; nosewheel steering on the deck |
+| Space | cannon - put a target inside the sight's ring and the gun locks onto it (the sight turns red) |
+| G | landing gear (the flaps follow the gear lever) |
+| B | wheel brakes |
+| R | respawn on the deck; after the mission, fly it again |
+
+The mission is four waves of targets around the carrier: balloons, drones, gunboats, then all three. The gun carries fifteen seconds of fire and locks onto a target put inside the ring of its sight, leading it by itself. Clearing a wave reloads it, and so do a respawn (R) and a landing: come down gear-down onto the four arresting wires painted across the stern end of the runway and the hook stops the airplane. Flying into the sea, the ship, an island, the town or a target costs the airplane and 200 points.
+
+The world is a small planet, 12 km in radius, with the carrier on top of it: there are no map edges, the horizon curves, and a lap around it at cruise takes about six minutes. A town stands on an island three kilometers off the starboard bow. The planet turns once in twenty minutes, so it is day on one side and a moonlit night on the other, and each place passes through both. The `Day` folder of the dat.GUI panel sets how long a day lasts (0 stops the sun) and what time it is.
 
 Camera: `chase` follows the plane; switch to `free` in the dat.GUI panel (WASD + Space/Shift; hold the left mouse button on the canvas and drag to look around). Flight-model coefficients are tunable live in the GUI.
 
@@ -37,7 +47,7 @@ Camera: `chase` follows the plane; switch to `free` in the dat.GUI panel (WASD +
 
 The rules, numbers and levels are data in `src/game/logistics/model/`; the UI text is `src/game/logistics/strings.ts`. A ward draws oxygen in proportion to how many of its beds are taken, and each level sets that: some wards are part empty on the first two shifts and all are full on the third.
 
-Its icons and pictures are drawn for the game from flat faces (`src/game/logistics/ui/`). The typeface is [Oxanium](https://github.com/sevmeyer/oxanium), under the SIL Open Font License 1.1; the font ships as `src/assets/fonts/shift-display.woff2` with its license text beside it.
+Its icons and pictures are drawn for the game from flat faces (`src/game/logistics/ui/`). The typeface, shared with the flight HUD (`src/ui/typeface.ts`), is [Oxanium](https://github.com/sevmeyer/oxanium), under the SIL Open Font License 1.1; the font ships as `src/assets/fonts/shift-display.woff2` with its license text beside it.
 
 ## Layout
 

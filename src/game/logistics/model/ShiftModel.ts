@@ -39,11 +39,7 @@ const MAIN_RACK_KIND: Record<LocationKind, RackKind> = {
 
 const ORDER_KINDS: readonly OrderKind[] = ["call", "deliver", "collect"];
 
-/**
- * The accounting of one shift, with no graphics in it: cylinders, the holders
- * they stand in, consumption, orders, the truck and the score. It can be run
- * headless to check a level's balance.
- */
+/** No graphics in it, so it can be run headless to check a level's balance. */
 export default class ShiftModel {
   public readonly cart = new Holder(CART_ID, "cart", RULES.cartSlots);
   public readonly orders = new OrderBook();
@@ -100,7 +96,7 @@ export default class ShiftModel {
     return rack && planHandling(request, rack, this.cart);
   }
 
-  /** Moves one cylinder between the cart and a rack. False when the plan had an obstacle. */
+  /** False when the plan had an obstacle. */
   public handle(request: HandlingRequest): boolean {
     const rack = this.racks.find((candidate) => candidate.id === request.rackId);
     if (!rack) {
@@ -240,7 +236,6 @@ export default class ShiftModel {
     }
   }
 
-  /** What a rack's reader makes of a cylinder that has just been stood on it. */
   private onCylinderPlaced(cylinder: Cylinder, rack: Holder<RackKind>): void {
     if (rack.kind !== "truckBed") {
       cylinder.isInHospitalAccounting = true;

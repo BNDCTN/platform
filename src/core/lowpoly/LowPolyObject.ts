@@ -22,6 +22,8 @@ export interface Placement {
   z: number;
   y?: number;
   turnDegrees?: number;
+  /** Stands the copy up along another axis than the world's y - on the side of a planet, say. The turn is then about that axis. */
+  orientation?: THREE.Quaternion;
   scale?: number;
   /** Extra scale along y only, so copies differ in height without getting fatter. */
   tallness?: number;
@@ -29,7 +31,6 @@ export interface Placement {
   tint?: THREE.Color;
 }
 
-/** An entity whose looks come from part tables rather than a loaded model. */
 export default abstract class LowPolyObject extends GameObject {
   private litPaint?: THREE.MeshLambertMaterial;
   private glowPaint?: THREE.MeshBasicMaterial;
@@ -107,13 +108,14 @@ export default abstract class LowPolyObject extends GameObject {
 }
 
 function matrixOf(placement: Placement): THREE.Matrix4 {
-  const { x, y = 0, z, turnDegrees = 0, scale = 1, tallness = 1 } = placement;
+  const { x, y = 0, z, turnDegrees = 0, orientation, scale = 1, tallness = 1 } = placement;
+  const turn = new THREE.Quaternion().setFromAxisAngle(
+    THREE.Object3D.DEFAULT_UP,
+    THREE.MathUtils.degToRad(turnDegrees)
+  );
   return new THREE.Matrix4().compose(
     new THREE.Vector3(x, y, z),
-    new THREE.Quaternion().setFromAxisAngle(
-      THREE.Object3D.DEFAULT_UP,
-      THREE.MathUtils.degToRad(turnDegrees)
-    ),
+    orientation ? turn.premultiply(orientation) : turn,
     new THREE.Vector3(scale, scale * tallness, scale)
   );
 }

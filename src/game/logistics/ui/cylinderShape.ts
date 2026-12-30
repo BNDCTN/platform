@@ -8,14 +8,12 @@ export interface Box {
   height: number;
 }
 
-/** The box the parts below are drawn in: a cylinder about two and a half times as tall as it is wide. */
+/** The box the parts below are drawn in. */
 export const CYLINDER_BOX = { width: 10, height: 24 };
 
 /**
- * The cylinder of the game seen from the side, as the model has it: a hand
- * wheel on a stem, a shoulder that narrows to the neck and a straight shell.
- * Every cylinder on screen is drawn from these, so the menus' pictures, the
- * tally and the cart's readout cannot drift apart.
+ * Every cylinder on screen is drawn from these, so the menus' pictures, the tally and the cart's
+ * readout cannot drift apart.
  */
 const CYLINDER_PARTS = {
   wheel: [
@@ -50,7 +48,7 @@ type CylinderPart = keyof typeof CYLINDER_PARTS;
 
 const SHELL_TOP = CYLINDER_PARTS.shell[0][1];
 const WHEEL_IN_SHADE = -0.22;
-/** The bare shell is a little thinner than the sleeve of gas that stands in front of it, as on the model. */
+/** Thinner than the sleeve of gas in front of it, as on the model. */
 const SHELL_WIDTH_SHARE = 0.84;
 
 /** The silhouette in one color, as path data. */
@@ -60,11 +58,6 @@ export function cylinderOutline(box: Box): string {
     .join("");
 }
 
-/**
- * The cylinder in flat faces, painted as the model is: the shoulder and the
- * sleeve take the color of the state, and the sleeve stands as high as the
- * gas left, 0 to 1, with the gray shell showing above it.
- */
 export function cylinderFacets(box: Box, paint: number, fillShare: number): Facet[] {
   const part = (name: CylinderPart): Point[] => cornersIn(CYLINDER_PARTS[name], box);
   const gasTop = CYLINDER_BOX.height - fillShare * (CYLINDER_BOX.height - SHELL_TOP);

@@ -10,9 +10,8 @@ export type RackKind =
 export type HolderKind = RackKind | "cart";
 
 /**
- * A row of slots under one reader. In the first version a cylinder is always
- * in some holder's slot, which is what lets a reader count a delivery with no
- * "delivered" button.
+ * A cylinder is always in some holder's slot, which is what lets a reader count a delivery with
+ * no "delivered" button.
  */
 export default class Holder<Kind extends HolderKind = HolderKind> {
   private readonly slots: Array<Cylinder | undefined>;

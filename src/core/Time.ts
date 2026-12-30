@@ -4,6 +4,11 @@ export default class Time {
   private static readonly MAX_FRAME_DELTA_SECONDS = 0.1;
 
   public deltaSeconds = 0;
+  /**
+   * How long the last frame really took, uncapped. For judging the frame rate
+   * only - anything that moves is advanced by `deltaSeconds`.
+   */
+  public frameSeconds = 0;
 
   private lastFrameMs?: number;
   private accumulatorSeconds = 0;
@@ -12,10 +17,8 @@ export default class Time {
     if (this.lastFrameMs === undefined) {
       this.lastFrameMs = nowMs;
     }
-    this.deltaSeconds = Math.min(
-      (nowMs - this.lastFrameMs) / 1000,
-      Time.MAX_FRAME_DELTA_SECONDS
-    );
+    this.frameSeconds = (nowMs - this.lastFrameMs) / 1000;
+    this.deltaSeconds = Math.min(this.frameSeconds, Time.MAX_FRAME_DELTA_SECONDS);
     this.lastFrameMs = nowMs;
     this.accumulatorSeconds += this.deltaSeconds;
   }

@@ -1,7 +1,6 @@
 /**
- * The whole first version hangs on this one table: meters, seconds and bar.
- * Each figure was balanced by simulating the three shifts, so changing one
- * means re-checking their star thresholds.
+ * Meters, seconds and bar. Each figure was balanced by simulating the three shifts, so changing
+ * one means re-checking their star thresholds.
  */
 export const RULES = {
   newCylinderPressureBar: 200,

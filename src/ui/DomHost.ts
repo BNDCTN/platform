@@ -4,7 +4,7 @@ export interface DomHostHandlers {
   onResize?: (width: number, height: number) => void;
 }
 
-/** Host chrome: canvas mount, stats meter, window resize. Game input lives in InputSystem. */
+/** Host chrome only: gameplay input listeners belong in InputSystem. */
 export default class DomHost {
   public readonly stats = new Stats();
 

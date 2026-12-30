@@ -24,9 +24,8 @@ const FIGURE_TURN_RATE_RADIANS_PER_SECOND = Math.PI * 3;
 const FACING_NORTH_RADIANS = Math.PI;
 
 /**
- * The logist and the cart move as one. The body never turns, so the keys push
- * it along the world's own axes - north is up the screen - and only the model
- * swings round to face the way it is going.
+ * The body never turns, so the keys push it along the world's own axes - north is up the
+ * screen - and only the model swings round to face the way it is going.
  */
 export default class Logist extends LowPolyObject {
   private body?: PhysicsBody;
@@ -131,7 +130,6 @@ export default class Logist extends LowPolyObject {
     this.model.rotation.y = this.facingRadians;
   }
 
-  /** Only the figure turns to the rack: the cart stays put under the cylinders standing on it. */
   private turnFigureToItsWork(deltaSeconds: number): void {
     if (!this.figure) {
       return;
