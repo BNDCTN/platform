@@ -587,7 +587,7 @@ heavy *per pixel*. Three things a game can do about the cost of a pixel:
 
 - **Multisampling** is decided before the renderer exists, so it is an engine
   option, stated next to the game in `index.ts`:
-  `{ create: () => new FlightGame(), engine: { render: { antialias: false } } }`.
+  `{ load: () => import("@/game/flight/FlightGame"), engine: { render: { antialias: false } } }`.
   On an integrated card it was the costliest single thing in the flight game's
   frame; leave it on for a scene that is mostly small objects with hard edges.
 - **Shadows cost every lit pixel**, not only the shadowed ones: once any light
@@ -608,8 +608,12 @@ where it belongs.
 
 ### A new game
 
-Implement `Game` (`load` / `update?` / `dispose`) and add it to the `GAMES` table
-in `index.ts`, with any `EngineOptions` it needs settled before the engine exists. `load` receives the `EngineContext` — that is the only door into
+Implement `Game` (`load` / `update?` / `dispose`) and add it to the `GAMES_BY_PATH` table
+in `index.ts`, with any `EngineOptions` it needs settled before the engine exists.
+The key in that table is the game's address - `shooter` is served at `/shooter` -
+and the game is imported on demand, so it must be its file's default export and
+take no constructor arguments. List the address in `public/_redirects` as well,
+or the host has no page there. `Game.load` receives the `EngineContext` — that is the only door into
 the engine. Spawn essentials with a failure that aborts, and decoration with a
 failure that only logs.
 

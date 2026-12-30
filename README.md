@@ -1,6 +1,6 @@
 # platform
 
-Three.js + ammo.js sandbox built on a small reusable OOP engine (`src/core/`). It runs three games off the same engine, picked by the `?game=` query: a flight demo (`src/game/flight/`, the default), a low-poly shooter (`?game=shooter`) and a hospital logistics game (`?game=logistics`). See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design.
+Three.js + ammo.js sandbox built on a small reusable OOP engine (`src/core/`). It runs three games off the same engine, each at its own address: a hospital logistics game at `/logistics` (`src/game/logistics/`, also what `/` shows), a flight demo at `/flight` and a low-poly shooter at `/shooter`. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the design.
 
 ## Install & run
 
@@ -10,6 +10,10 @@ npm run start-dev     # dev server with live reload
 npm run typecheck     # tsc --noEmit
 npm run lint          # eslint src
 ```
+
+## Deploy
+
+`npm run build-prod` writes a static site to `dist/`. The three addresses are one page, so the host has to serve `index.html` at each: `public/_redirects` tells Netlify to (build command `npm run build-prod`, publish directory `dist`). Each game's code is a chunk of its own, fetched only at its address. File URLs are absolute, so the site has to sit at the root of its domain.
 
 ## Flight controls
 
@@ -32,7 +36,7 @@ The world is a small planet, 12 km in radius, with the carrier on top of it: the
 
 Camera: `chase` follows the plane; switch to `free` in the dat.GUI panel (WASD + Space/Shift; hold the left mouse button on the canvas and drag to look around). Flight-model coefficients are tunable live in the GUI.
 
-## Logistics controls (`?game=logistics`)
+## Logistics controls (`/logistics`)
 
 | Input | Action |
 | --- | --- |
@@ -56,5 +60,5 @@ src/
 ├─ core/          # engine: loop, world, systems (physics, input, assets, cameras, render)
 ├─ game/         # one folder per game: flight, shooter, logistics
 ├─ ui/            # DOM host, HUD
-└─ index.ts       # entry: Engine + DomHost + the game picked by ?game=
+└─ index.ts       # entry: Engine + DomHost + the game picked by the page's path
 ```

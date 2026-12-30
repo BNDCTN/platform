@@ -6,6 +6,9 @@ const config = {
   output: {
     path: path.resolve(__dirname, "dist"),
     filename: "bundle.js",
+    chunkFilename: "[name].[contenthash:8].js",
+    // absolute: a game opened at /shooter must not look for its files under /shooter/
+    publicPath: "/",
   },
   module: {
     rules: [
@@ -35,6 +38,7 @@ const config = {
   },
   devServer: {
     static: false,
+    historyApiFallback: true,
   },
   plugins: [
     new CopyWebpackPlugin({

@@ -1,8 +1,5 @@
 import Engine, { EngineOptions } from "@/core/Engine";
 import DomHost from "@/ui/DomHost";
-import FlightGame from "@/game/flight/FlightGame";
-import ShooterGame from "@/game/shooter/ShooterGame";
-import LogisticsGame from "@/game/logistics/LogisticsGame";
 import type Game from "@/core/Game";
 
 declare global {
@@ -13,19 +10,28 @@ declare global {
 }
 
 interface GameEntry {
-  create: () => Game;
+  load: () => Promise<{ default: new () => Game }>;
   engine?: EngineOptions;
 }
 
-const GAMES: Record<string, GameEntry> = {
-  // sea and sky fill every pixel of the view: multisampling all of it costs more than the scene itself
-  flight: { create: () => new FlightGame(), engine: { render: { antialias: false } } },
-  shooter: { create: () => new ShooterGame() },
-  logistics: { create: () => new LogisticsGame() },
+const GAMES_BY_PATH: Record<string, GameEntry> = {
+  flight: {
+    load: () => import(/* webpackChunkName: "flight" */ "@/game/flight/FlightGame"),
+    // sea and sky fill every pixel of the view: multisampling all of it costs more than the scene itself
+    engine: { render: { antialias: false } },
+  },
+  shooter: {
+    load: () => import(/* webpackChunkName: "shooter" */ "@/game/shooter/ShooterGame") },
+  logistics: {
+    load: () => import(/* webpackChunkName: "logistics" */ "@/game/logistics/LogisticsGame"),
+  },
 };
+const GAME_AT_THE_ROOT = "logistics";
 
-const requested = new URLSearchParams(window.location.search).get("game") ?? "flight";
-const chosen = GAMES[requested] ?? GAMES.flight;
+const [requested = GAME_AT_THE_ROOT] = window.location.pathname.split("/").filter(Boolean);
+const chosen = Object.hasOwn(GAMES_BY_PATH, requested)
+  ? GAMES_BY_PATH[requested]
+  : GAMES_BY_PATH[GAME_AT_THE_ROOT];
 
 const engine = new Engine(chosen.engine);
 const host = new DomHost({
@@ -40,6 +46,9 @@ engine.onFrameEnd = () => host.stats.end();
 
 window.engine = engine;
 
-engine.start(chosen.create()).catch((error) => {
-  console.error("Failed to start the game", error);
-});
+chosen
+  .load()
+  .then(({ default: ChosenGame }) => engine.start(new ChosenGame()))
+  .catch((error) => {
+    console.error("Failed to start the game", error);
+  });
